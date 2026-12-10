@@ -36,7 +36,7 @@ jobs:
         run: npm test
 
   compile-app:
-    runs-on: macos-26
+    runs-on: macos-15  # 跟 build-ipa.yml 一樣，再選 Xcode 26
     timeout-minutes: 35
     steps:
       - uses: actions/checkout@v4
@@ -65,5 +65,7 @@ jobs:
             CODE_SIGNING_REQUIRED=NO \
             CODE_SIGNING_ALLOWED=NO \
             ASSETCATALOG_COMPILER_APPICON_NAME="" \
-            | tail -n 80
-          exit ${PIPESTATUS[0]}
+            > build.log 2>&1 && status=0 || status=$?
+          grep -n "error:" build.log | head -n 60 || true
+          tail -n 40 build.log
+          exit $status
