@@ -157,8 +157,8 @@ jobs:
           gh release create latest-feather \
             ShiftPay-iOS27-Feather.ipa \
             ShiftPay-iOS27-WithWidget.ipa \
-            --title "打工薪水帳 V3.0.7 (iOS 27 原生版)" \
-            --notes "v3.0.7：班表同步寫入 FlareStore 憑證的 App Group，讓「練壯」可以讀取班表自動排運動時間。其他功能不變。"
+            --title "打工薪水帳 V3.1.0 (iOS 27 原生版)" \
+            --notes "v3.1.0：可以連接 Claude／Muse，把 AI 整理好的班表送進來，你確認後才寫入。API 金鑰改成只存在這支手機的 Keychain，不再寫進共用空間和備份。"
 
       - name: Publish to private Feather source
         uses: mrhaibaoseal-lang/feather-source@main

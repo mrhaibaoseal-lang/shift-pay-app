@@ -10,6 +10,7 @@ struct SettingsTabView: View {
             VStack(spacing: 14) {
                 wageAndRulesCard
                 aiEngineConfigCard
+                SettingsAIBridgeCard(vm: vm)
                 backupAndMigrationCard
             }
             .padding(.horizontal, 16)

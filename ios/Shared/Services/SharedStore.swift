@@ -17,9 +17,21 @@ public final class SharedStore: @unchecked Sendable {
         "group.com.shiftpay.shared"
     ]
 
+    /// 這次啟動時 Keychain 的金鑰讀得到（讀不到就不寫金鑰，避免洗成空白）。
+    internal var secretsReadable = false
+
     private init() {}
 
     public func loadState() -> ShiftPayState {
+        var state = loadStateWithoutSecrets()
+        // 金鑰從 Keychain 放回記憶體；舊版存檔裡的金鑰搬進 Keychain 後，重存一次把各處的舊檔洗乾淨
+        if attachSecrets(to: &state) {
+            saveState(state)
+        }
+        return state
+    }
+
+    private func loadStateWithoutSecrets() -> ShiftPayState {
         if let docData = try? Data(contentsOf: localStateFileURL()),
            let decoded = try? JSONDecoder().decode(ShiftPayState.self, from: docData) {
             return decoded
@@ -41,6 +53,8 @@ public final class SharedStore: @unchecked Sendable {
     }
 
     public func saveState(_ state: ShiftPayState, viewYear: Int? = nil, viewMonth: Int? = nil) {
+        // 金鑰只進 Keychain；下面寫的 JSON（本機、UserDefaults、App Group）都不含金鑰
+        persistSecrets(from: state.settings)
         let encoder = JSONEncoder()
         guard let data = try? encoder.encode(state) else { return }
 
@@ -63,7 +77,7 @@ public final class SharedStore: @unchecked Sendable {
     }
 
     /// 把目前的班表寫一份到 App Group，讓其他 App（練壯）讀得到。
-    /// 只寫 shiftpay_state.json，不動本機存檔與 Keychain。
+    /// 只寫 shiftpay_state.json，不動本機存檔與 Keychain。不含 API 金鑰（PayrollSettings 編碼時不寫）。
     public func mirrorStateToAppGroup(_ state: ShiftPayState) {
         guard let groupURL = activeAppGroupURL()?.appendingPathComponent("shiftpay_state.json"),
               let data = try? JSONEncoder().encode(state) else { return }
