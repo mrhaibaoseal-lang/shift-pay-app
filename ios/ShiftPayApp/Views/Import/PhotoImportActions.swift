@@ -103,32 +103,12 @@ extension PhotoImportSheet {
         let picked = extractedRows.filter { $0.checked && PayrollEngine.isValidDateKey($0.date) && PayrollEngine.isValidHHMM($0.startTime) && PayrollEngine.isValidHHMM($0.endTime) }
         guard !picked.isEmpty else { return }
 
-        if !writeModeAppend {
-            let prefix = PayrollEngine.ymPrefix(year: targetYear, month: targetMonth) + "-"
-            for k in vm.state.shifts.keys where k.hasPrefix(prefix) {
-                vm.state.shifts.removeValue(forKey: k)
-            }
-        }
-
-        for r in picked {
-            let matchedStamp = vm.state.stamps.first { $0.start == r.startTime && $0.end == r.endTime }
-            let prev = vm.state.shifts[r.date]
-            let isFullDayShift = (r.startTime == "10:30" && r.endTime == "21:00")
-            let resolvedBreak = r.breakMin > 0 ? r.breakMin : (matchedStamp?.breakMin ?? (isFullDayShift ? 120 : defaultBreakMin))
-            let resolvedName = matchedStamp?.name ?? (!r.shiftLabel.isEmpty ? r.shiftLabel : (isFullDayShift ? "整天班" : "匯入班"))
-            vm.state.shifts[r.date] = ShiftRecord(
-                name: resolvedName,
-                color: matchedStamp?.color ?? (isFullDayShift ? "#FF9F0A" : "#64D2FF"),
-                start: r.startTime,
-                end: r.endTime,
-                breakMin: resolvedBreak,
-                stampId: matchedStamp?.id,
-                otMin: prev?.otMin ?? 0,
-                status: prev?.status ?? .normal,
-                leaveType: prev?.leaveType ?? .late,
-                note: r.note.isEmpty ? (prev?.note ?? "") : "手寫：\(r.note)"
-            )
-        }
+        vm.applyImportedRows(
+            picked,
+            clearMonthPrefix: writeModeAppend ? nil : PayrollEngine.ymPrefix(year: targetYear, month: targetMonth),
+            defaultBreakMin: defaultBreakMin,
+            notePrefix: "手寫："
+        )
 
         vm.viewYear = targetYear
         vm.viewMonth = targetMonth

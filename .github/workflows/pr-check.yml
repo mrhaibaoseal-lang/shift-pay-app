@@ -1,0 +1,71 @@
+name: PR 檢查（只編譯＋Worker 測試，不發佈）
+
+# PR 上只做快的檢查：編譯 App（不簽名、不打包、不發佈到 Feather），以及跑橋接 Worker 的單元測試。
+# 打包發佈照舊由 build-ipa.yml 在合併到 main 時做。
+on:
+  pull_request:
+    paths-ignore:
+      - "**.md"
+      - "docs/**"
+      - "LICENSE"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  HOMEBREW_NO_AUTO_UPDATE: "1"
+  HOMEBREW_NO_INSTALL_CLEANUP: "1"
+  HOMEBREW_NO_ANALYTICS: "1"
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  bridge-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: shiftpay-bridge 單元測試
+        working-directory: shiftpay-bridge
+        run: npm test
+
+  compile-app:
+    runs-on: macos-15  # 跟 build-ipa.yml 一樣，再選 Xcode 26
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Select Xcode 26
+        run: |
+          XC=$(ls -d /Applications/Xcode_26*.app 2>/dev/null | sort -V | tail -n 1)
+          if [ -n "$XC" ]; then sudo xcode-select -s "$XC"; fi
+          xcodebuild -version
+
+      - name: XcodeGen
+        run: |
+          command -v xcodegen >/dev/null || brew install xcodegen
+          xcodegen generate
+
+      - name: 編譯 App＋小工具（不簽名）
+        run: |
+          xcodebuild build \
+            -project ShiftPay.xcodeproj \
+            -scheme ShiftPay \
+            -configuration Debug \
+            -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath build \
+            CODE_SIGN_IDENTITY="" \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGNING_ALLOWED=NO \
+            ASSETCATALOG_COMPILER_APPICON_NAME="" \
+            > build.log 2>&1 && status=0 || status=$?
+          grep -n "error:" build.log | head -n 60 || true
+          tail -n 40 build.log
+          exit $status

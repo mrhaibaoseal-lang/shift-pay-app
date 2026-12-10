@@ -134,6 +134,43 @@ public final class ShiftPayViewModel {
         save()
     }
 
+    // MARK: - 匯入班表（照片 AI 辨識、Claude／Muse 送來的班表共用）
+
+    /// 把核對過的班表寫進 state（不存檔，呼叫端最後要 save()，存檔時照舊重排鬧鐘）。
+    /// clearMonthPrefix＝"YYYY-MM"：先清掉那個月的班（整月覆蓋）。同一天原本記的加班、出勤狀態會保留。
+    /// 回傳寫入幾天。
+    @discardableResult
+    public func applyImportedRows(_ rows: [ExtractedShiftRow], clearMonthPrefix: String?, defaultBreakMin: Int, notePrefix: String) -> Int {
+        let picked = rows.filter { $0.checked && PayrollEngine.isValidDateKey($0.date) && PayrollEngine.isValidHHMM($0.startTime) && PayrollEngine.isValidHHMM($0.endTime) }
+
+        if let prefix = clearMonthPrefix {
+            for k in state.shifts.keys where k.hasPrefix(prefix + "-") {
+                state.shifts.removeValue(forKey: k)
+            }
+        }
+
+        for r in picked {
+            let matchedStamp = state.stamps.first { $0.start == r.startTime && $0.end == r.endTime }
+            let prev = state.shifts[r.date]
+            let isFullDayShift = (r.startTime == "10:30" && r.endTime == "21:00")
+            let resolvedBreak = r.breakMin > 0 ? r.breakMin : (matchedStamp?.breakMin ?? (isFullDayShift ? 120 : defaultBreakMin))
+            let resolvedName = matchedStamp?.name ?? (!r.shiftLabel.isEmpty ? r.shiftLabel : (isFullDayShift ? "整天班" : "匯入班"))
+            state.shifts[r.date] = ShiftRecord(
+                name: resolvedName,
+                color: matchedStamp?.color ?? (isFullDayShift ? "#FF9F0A" : "#64D2FF"),
+                start: r.startTime,
+                end: r.endTime,
+                breakMin: resolvedBreak,
+                stampId: matchedStamp?.id,
+                otMin: prev?.otMin ?? 0,
+                status: prev?.status ?? .normal,
+                leaveType: prev?.leaveType ?? .late,
+                note: r.note.isEmpty ? (prev?.note ?? "") : "\(notePrefix)\(r.note)"
+            )
+        }
+        return picked.count
+    }
+
     public func addCustomBreakMinutes(_ mins: Int) {
         let clamped = max(1, min(720, mins))
         if !ShiftPayConstants.defaultBreakMins.contains(clamped) && !state.settings.customBreaks.contains(clamped) {

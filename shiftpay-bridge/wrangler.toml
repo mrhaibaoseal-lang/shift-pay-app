@@ -1,0 +1,12 @@
+# 打工薪水帳 × Claude／Muse 橋接 Worker
+# 用 Cloudflare Workers Builds 連 GitHub repo 自動部署（Root directory 設成 shiftpay-bridge）。
+# 這裡沒有任何 token：App token 由 /setup 頁產生，Claude／Muse token 由 App 產生，D1 只存雜湊。
+# 和懶人待辦共用同一個 D1 資料庫 lazytodo，但資料表都以 shiftpay_ 開頭，token 也完全分開。
+name = "shiftpay-bridge"
+main = "src/index.js"
+compatibility_date = "2025-06-01"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "lazytodo"
+database_id = "98ad0b22-5621-4a15-bfdc-5be97a886141"

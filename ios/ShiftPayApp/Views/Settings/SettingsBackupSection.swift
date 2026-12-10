@@ -56,7 +56,10 @@ extension SettingsTabView {
                     .background(.white.opacity(0.08), in: RoundedRectangle(cornerRadius: 12))
                 Button {
                     do {
-                        let imported = try SharedStore.shared.importFromJSONString(importJSONText)
+                        var imported = try SharedStore.shared.importFromJSONString(importJSONText)
+                        // 備份不含 API 金鑰：沒帶金鑰的備份就沿用這支手機現在的金鑰
+                        if imported.settings.apiKey.isEmpty { imported.settings.apiKey = vm.state.settings.apiKey }
+                        if imported.settings.claudeApiKey.isEmpty { imported.settings.claudeApiKey = vm.state.settings.claudeApiKey }
                         vm.state = imported
                         vm.save()
                         HapticsManager.shared.success()

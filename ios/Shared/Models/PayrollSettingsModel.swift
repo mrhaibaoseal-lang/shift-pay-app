@@ -71,4 +71,21 @@ public struct PayrollSettings: Codable, Equatable, Sendable {
         self.customBreaks = Array(Set(rawBreaks.filter { $0 > 0 && $0 <= 720 })).sorted()
         self.reminders = try c.decodeIfPresent(ReminderSettings.self, forKey: .reminders) ?? ReminderSettings()
     }
+
+    /// 存檔／備份／App Group 都不寫 API 金鑰：金鑰只放在這支手機的 Keychain（見 SharedStoreSecrets）。
+    /// 讀舊檔時還是會讀到金鑰（上面的 init），用來把舊版的金鑰搬進 Keychain。
+    public func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(hourlyWage, forKey: .hourlyWage)
+        try c.encode(otMultiplier, forKey: .otMultiplier)
+        try c.encode(roundingMode, forKey: .roundingMode)
+        try c.encode(attendanceBonus, forKey: .attendanceBonus)
+        try c.encode(myName, forKey: .myName)
+        try c.encode(aiProvider, forKey: .aiProvider)
+        try c.encode(aiModel, forKey: .aiModel)
+        try c.encodeIfPresent(aiModelCustom, forKey: .aiModelCustom)
+        try c.encode(codeHints, forKey: .codeHints)
+        try c.encode(customBreaks, forKey: .customBreaks)
+        try c.encode(reminders, forKey: .reminders)
+    }
 }
