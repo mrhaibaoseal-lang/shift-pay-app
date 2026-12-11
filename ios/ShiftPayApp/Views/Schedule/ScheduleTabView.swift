@@ -73,6 +73,21 @@ enum AD {
     }
 }
 
+extension Font {
+    /// 草稿外的畫面（編輯這天）用的字級，跟排班分頁同一套：
+    /// hero→標題 20px、title→.se 12px、body→.mu 11px、caption→分頁字 10px（都 ×k）
+    static func ad(_ level: SPLevel, _ weight: Font.Weight = .regular, mono: Bool = false) -> Font {
+        let size: CGFloat
+        switch level {
+        case .hero:    size = AD.titleSize
+        case .title:   size = AD.secondarySize
+        case .body:    size = AD.mutedSize
+        case .caption: size = AD.s(10)
+        }
+        return .system(size: size, weight: weight, design: mono ? .monospaced : .default)
+    }
+}
+
 extension QuickShift {
     /// 草稿配色：早藍、晚橘、整綠
     var draftColor: Color {

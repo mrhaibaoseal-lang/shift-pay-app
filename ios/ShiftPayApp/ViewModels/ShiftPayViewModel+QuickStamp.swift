@@ -97,7 +97,7 @@ extension ShiftPayViewModel {
 #if DEBUG && targetEnvironment(simulator)
 // MARK: - 模擬器截圖用示範資料（只在 Debug＋模擬器，正式版 IPA 不含）
 // SHIFTPAY_DEMO=1：本月 5、9、12、16、20 號整天班，13 號晚班（跟草稿一樣），只放記憶體不存檔。
-// SHIFTPAY_SELECT=11：選取本月 11 號，讓當日資訊列出現。
+// SHIFTPAY_SELECT=12：選取本月 12 號，讓當日資訊列出現。
 extension ShiftPayViewModel {
     func applySimulatorDemoIfRequested() {
         let env = ProcessInfo.processInfo.environment
@@ -115,6 +115,15 @@ extension ShiftPayViewModel {
         }
         if let d = env["SHIFTPAY_SELECT"].flatMap(Int.init) {
             selectedDateKey = PayrollEngine.dateKey(year: viewYear, month: viewMonth, day: d)
+        }
+        // SHIFTPAY_EDIT=12：直接打開那天的編輯畫面
+        if let d = env["SHIFTPAY_EDIT"].flatMap(Int.init) {
+            editingDateKey = PayrollEngine.dateKey(year: viewYear, month: viewMonth, day: d)
+        }
+        // SHIFTPAY_ARM=full：開連續蓋章並拿起「整」（看下方提示條）
+        if let kind = env["SHIFTPAY_ARM"].flatMap(QuickShift.init(rawValue:)) {
+            continuousStamp = true
+            activeStampId = kind.armedId
         }
     }
 }

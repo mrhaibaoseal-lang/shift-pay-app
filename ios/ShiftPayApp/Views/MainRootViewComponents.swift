@@ -2,30 +2,30 @@ import SwiftUI
 
 extension MainRootView {
 
+    /// 連續蓋章時浮在下方的提示條（草稿沒畫；照草稿的膠囊、字級、配色做）。
     @ViewBuilder
     var stampModeFloatingBar: some View {
         let isClear = (vm.activeStampId == "clear")
         let quick = QuickShift.from(armedId: vm.activeStampId)
         let stamp = vm.state.stamps.first { $0.id == vm.activeStampId }
-        let tint: Color = isClear ? SP.red : Color(hex: stamp?.color ?? "#0A84FF")
+        let tint: Color = isClear ? AD.danger : (quick?.draftColor ?? Color(hex: stamp?.color ?? "#0A84FF"))
         let message: String = {
-            if isClear { return "橡皮擦：點月曆日期清除班" }
-            if let quick { return "連續蓋章「\(quick.label)」：點月曆日期（平日、假日自動套時間）" }
-            return "蓋章「\(stamp?.name ?? "")」：點月曆日期"
+            if isClear { return "橡皮擦：點日期清除" }
+            if let quick { return "連續蓋「\(quick.label)」：點日期" }
+            return "蓋「\(stamp?.name ?? "")」：點日期"
         }()
 
-        HStack(spacing: 10) {
-            Circle()
-                .fill(tint)
-                .frame(width: 24, height: 24)
-                .overlay {
-                    Image(systemName: isClear ? "eraser.fill" : (quick?.symbol ?? "stamp.fill"))
-                        .font(.sp(.caption, .bold))
-                        .foregroundStyle(.white)
-                }
+        HStack(spacing: AD.chipGap) {
+            if isClear {
+                Image(systemName: "eraser.fill")
+                    .font(AD.font(AD.mutedSize - 2, .semibold))
+                    .foregroundStyle(tint)
+            } else {
+                Circle().fill(tint).frame(width: AD.dot, height: AD.dot)
+            }
             Text(message)
-                .font(.sp(.caption, .medium))
-                .foregroundStyle(.white.opacity(0.9))
+                .font(AD.font(AD.mutedSize))
+                .foregroundStyle(.white)
                 .lineLimit(1)
                 .minimumScaleFactor(0.85)
             Button {
@@ -35,17 +35,19 @@ extension MainRootView {
                 }
             } label: {
                 Text("完成")
-                    .font(.sp(.caption, .bold))
-                    .padding(.horizontal, 12)
-                    .padding(.vertical, 6)
-                    .background(.white, in: Capsule())
-                    .foregroundStyle(.black)
+                    .font(AD.font(AD.mutedSize))
+                    .foregroundStyle(.white)
+                    .padding(.vertical, AD.chipPadV)
+                    .padding(.horizontal, AD.chipPadH)
+                    .background(AD.accent, in: Capsule())
             }
+            .buttonStyle(.plain)
         }
-        .padding(.horizontal, 14)
-        .padding(.vertical, 9)
-        .background(.ultraThinMaterial, in: Capsule())
-        .overlay(Capsule().stroke(.white.opacity(0.15), lineWidth: 1))
+        .padding(.leading, AD.chipPadH)
+        .padding(.trailing, AD.chipPadV)
+        .padding(.vertical, AD.chipPadV)
+        .background(AD.surface1, in: Capsule())
+        .overlay(Capsule().stroke(Color.white.opacity(0.15), lineWidth: 0.5))
         .shadow(color: .black.opacity(0.45), radius: 12, y: 4)
     }
 

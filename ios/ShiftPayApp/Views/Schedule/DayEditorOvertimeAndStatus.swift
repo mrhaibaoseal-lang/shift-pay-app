@@ -5,7 +5,7 @@ extension DayEditorSheet {
     func attendanceStatusSection(sh: ShiftRecord) -> some View {
         VStack(alignment: .leading, spacing: 10) {
             Text("出勤狀態（影響全勤獎金判定）")
-                .font(.sp(.caption, .semibold))
+                .font(.ad(.caption, .semibold))
                 .foregroundStyle(.white.opacity(0.55))
 
             HStack(spacing: 8) {
@@ -22,10 +22,10 @@ extension DayEditorSheet {
                         vm.save()
                     } label: {
                         Text(st.title)
-                            .font(.sp(.caption, .bold))
+                            .font(.ad(.caption, .bold))
                             .frame(maxWidth: .infinity)
                             .padding(.vertical, 9)
-                            .background(active ? Color(hex: "#0A84FF") : .white.opacity(0.08), in: RoundedRectangle(cornerRadius: SP.innerRadius))
+                            .background(active ? AD.accent : .white.opacity(0.08), in: Capsule())
                             .foregroundStyle(.white)
                     }
                 }
@@ -46,8 +46,8 @@ extension DayEditorSheet {
                 .pickerStyle(.segmented)
             }
         }
-        .padding(16)
-        .background(.white.opacity(0.05), in: RoundedRectangle(cornerRadius: SP.cardRadius))
+        .padding(AD.cardPad)
+        .background(AD.surface1, in: RoundedRectangle(cornerRadius: AD.cardRadius, style: .continuous))
     }
 
     func noteAndDeleteSection(sh: ShiftRecord) -> some View {
@@ -61,7 +61,7 @@ extension DayEditorSheet {
             ))
             .submitLabel(.done)
             .padding(12)
-            .background(.white.opacity(0.08), in: RoundedRectangle(cornerRadius: SP.innerRadius))
+            .background(.white.opacity(0.08), in: Capsule())
 
             Button(role: .destructive) {
                 vm.state.shifts.removeValue(forKey: dateKey)
@@ -70,10 +70,10 @@ extension DayEditorSheet {
                 dismiss()
             } label: {
                 Label("刪除這天的排班", systemImage: "trash.fill")
-                    .font(.sp(.body, .bold))
+                    .font(.ad(.body, .bold))
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, 12)
-                    .background(Color.red.opacity(0.18), in: RoundedRectangle(cornerRadius: SP.innerRadius))
+                    .background(AD.danger.opacity(0.18), in: Capsule())
                     .foregroundStyle(Color(hex: "#FF453A"))
             }
         }

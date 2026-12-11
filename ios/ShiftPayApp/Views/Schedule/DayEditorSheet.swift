@@ -13,7 +13,7 @@ struct DayEditorSheet: View {
     var body: some View {
         NavigationStack {
             ScrollView {
-                VStack(alignment: .leading, spacing: 16) {
+                VStack(alignment: .leading, spacing: AD.gap) {
                     quickStampPickerSection
 
                     if let sh = shift {
@@ -25,7 +25,7 @@ struct DayEditorSheet: View {
                         emptyShiftPlaceholder
                     }
                 }
-                .padding(16)
+                .padding(AD.side)
             }
             .scrollDismissesKeyboard(.interactively)
             .background(
@@ -58,7 +58,7 @@ struct DayEditorSheet: View {
     private var quickStampPickerSection: some View {
         VStack(alignment: .leading, spacing: 8) {
             Text("套用常用班別")
-                .font(.sp(.caption, .semibold))
+                .font(.ad(.caption, .semibold))
                 .foregroundStyle(.white.opacity(0.5))
 
             ScrollView(.horizontal, showsIndicators: false) {
@@ -71,11 +71,11 @@ struct DayEditorSheet: View {
                             HStack(spacing: 6) {
                                 Circle().fill(Color(hex: st.color)).frame(width: 8, height: 8)
                                 Text("\(st.name) \(st.start)-\(st.end)")
-                                    .font(.sp(.body, .semibold))
+                                    .font(.ad(.body, .semibold))
                             }
                             .padding(.horizontal, 12)
                             .padding(.vertical, 8)
-                            .background(isCurrent ? Color(hex: "#0A84FF") : .white.opacity(0.08), in: Capsule())
+                            .background(isCurrent ? AD.accent : .white.opacity(0.08), in: Capsule())
                             .foregroundStyle(.white)
                         }
                     }
@@ -87,10 +87,10 @@ struct DayEditorSheet: View {
     private var emptyShiftPlaceholder: some View {
         VStack(spacing: 12) {
             Image(systemName: "calendar.badge.plus")
-                .font(.sp(.hero))
+                .font(.ad(.hero))
                 .foregroundStyle(.white.opacity(0.3))
             Text("這天尚未排班，請點擊上方任一班別套用，或直接建立自訂班表")
-                .font(.sp(.body))
+                .font(.ad(.body))
                 .foregroundStyle(.white.opacity(0.55))
                 .multilineTextAlignment(.center)
             Button {
@@ -98,15 +98,15 @@ struct DayEditorSheet: View {
                 vm.save()
             } label: {
                 Text("建立自訂時間班表")
-                    .font(.sp(.body, .bold))
+                    .font(.ad(.body, .bold))
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, 12)
-                    .background(Color(hex: "#0A84FF"), in: RoundedRectangle(cornerRadius: SP.innerRadius))
+                    .background(AD.accent, in: Capsule())
                     .foregroundStyle(.white)
             }
         }
-        .padding(24)
+        .padding(AD.cardPad)
         .frame(maxWidth: .infinity)
-        .background(.white.opacity(0.05), in: RoundedRectangle(cornerRadius: SP.cardRadius))
+        .background(AD.surface1, in: RoundedRectangle(cornerRadius: AD.cardRadius, style: .continuous))
     }
 }
