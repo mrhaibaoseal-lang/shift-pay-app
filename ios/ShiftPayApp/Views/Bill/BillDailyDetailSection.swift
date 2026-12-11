@@ -2,76 +2,87 @@ import SwiftUI
 
 extension BillTabView {
 
+    /// 每班明細：一班一列，點下去可以微調。
     func dailyDetailCard(comp: PayrollEngine.MonthComputation) -> some View {
-        VStack(alignment: .leading, spacing: 10) {
-            HStack {
-                Text("📋 每日工時與加班費明細")
-                    .font(.system(size: 14, weight: .bold))
-                    .foregroundStyle(.white)
-                Spacer()
-                Text("點選任一列可微調")
-                    .font(.system(size: 11))
-                    .foregroundStyle(.white.opacity(0.4))
-            }
+        VStack(alignment: .leading, spacing: 8) {
+            SPSectionHeader(title: "每班明細", symbol: "list.bullet.rectangle", trailing: comp.rows.isEmpty ? nil : "點一列可以微調")
 
             if comp.rows.isEmpty {
-                Text("本月尚無排班紀錄，可至「排班」分頁蓋章或點右上角「拍班表匯入」")
-                    .font(.system(size: 13))
-                    .foregroundStyle(.white.opacity(0.4))
-                    .frame(maxWidth: .infinity)
-                    .padding(.vertical, 28)
-            } else {
-                ForEach(comp.rows) { row in
-                    Button {
-                        vm.editingDateKey = row.key
-                    } label: {
-                        HStack(spacing: 10) {
-                            Circle()
-                                .fill(Color(hex: row.shift.color))
-                                .frame(width: 9, height: 9)
-                            VStack(alignment: .leading, spacing: 2) {
-                                HStack(spacing: 5) {
-                                    Text("\(row.month)/\(row.day)(\(row.weekdayText))")
-                                        .font(.system(size: 13, weight: .bold))
-                                        .monospacedDigit()
-                                        .foregroundStyle(.white)
-                                    Text(row.shift.name)
-                                        .font(.system(size: 11, weight: .semibold))
-                                        .padding(.horizontal, 6)
-                                        .padding(.vertical, 1)
-                                        .background(Color(hex: row.shift.color).opacity(0.25), in: RoundedRectangle(cornerRadius: 5))
-                                        .foregroundStyle(.white)
-                                    if row.shift.status == .swap {
-                                        Text("代班").font(.system(size: 10, weight: .bold)).foregroundStyle(Color(hex: "#64D2FF"))
-                                    } else if row.shift.status == .leave {
-                                        Text(row.shift.leaveType.badgeText).font(.system(size: 10, weight: .bold)).foregroundStyle(Color(hex: "#FF453A"))
-                                    }
-                                }
-                                Text("\(row.shift.start)-\(row.shift.end) · 正常 \(PayrollEngine.formatHours(row.normalMin))h\(row.otMin > 0 ? " · 加班 +\(row.otMin)分" : "")")
-                                    .font(.system(size: 11))
-                                    .monospacedDigit()
-                                    .foregroundStyle(.white.opacity(0.5))
-                            }
-                            Spacer()
-                            Text(PayrollEngine.formatMoneySmart(row.totalDayPay))
-                                .font(.system(size: 14, weight: .heavy))
-                                .monospacedDigit()
-                                .foregroundStyle(.white)
-                        }
-                        .padding(.vertical, 8)
-                    }
-                    .buttonStyle(.plain)
-                    Divider().background(.white.opacity(0.06))
+                VStack(spacing: 8) {
+                    Image(systemName: "tray")
+                        .font(.sp(.hero))
+                        .foregroundStyle(SP.faint)
+                    Text("本月還沒有班，到「排班」蓋章，或用右上角「匯入」拍班表")
+                        .font(.sp(.body))
+                        .foregroundStyle(SP.sub)
+                        .multilineTextAlignment(.center)
                 }
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, 28)
+                .spCard()
+            } else {
+                VStack(spacing: 0) {
+                    ForEach(Array(comp.rows.enumerated()), id: \.element.id) { idx, row in
+                        if idx > 0 { SPDivider() }
+                        detailRow(row)
+                    }
+                }
+                .spCard(padding: 0)
             }
         }
-        .padding(16)
-        .background(Color(hex: "#1C1C1E"), in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+    }
+
+    private func detailRow(_ row: PayrollEngine.DayPayrollRow) -> some View {
+        let unpaid = PayrollEngine.isUnpaidLeave(row.shift)
+        return Button {
+            vm.editingDateKey = row.key
+        } label: {
+            HStack(spacing: 12) {
+                RoundedRectangle(cornerRadius: 2, style: .continuous)
+                    .fill(Color(hex: row.shift.color))
+                    .frame(width: 4, height: 36)
+
+                VStack(alignment: .leading, spacing: 3) {
+                    HStack(spacing: 6) {
+                        Text("\(row.month)/\(row.day) 週\(row.weekdayText)")
+                            .font(.sp(.body, .semibold))
+                            .monospacedDigit()
+                            .foregroundStyle(.white)
+                        Text(row.shift.name)
+                            .font(.sp(.caption, .semibold))
+                            .padding(.horizontal, 6)
+                            .padding(.vertical, 1)
+                            .background(Color(hex: row.shift.color).opacity(0.25), in: RoundedRectangle(cornerRadius: 6, style: .continuous))
+                            .foregroundStyle(.white)
+                        if row.shift.status == .swap {
+                            Text("代班").font(.sp(.caption, .semibold)).foregroundStyle(SP.cyan)
+                        } else if row.shift.status == .leave {
+                            Text(row.shift.leaveType.badgeText).font(.sp(.caption, .semibold)).foregroundStyle(SP.red)
+                        }
+                    }
+                    Text(unpaid
+                         ? "\(row.shift.start)-\(row.shift.end)，不計薪"
+                         : "\(row.shift.start)-\(row.shift.end)，\(PayrollEngine.formatHours(row.normalMin)) 小時\(row.otMin > 0 ? "，加班 \(row.otMin) 分" : "")")
+                        .font(.sp(.caption))
+                        .monospacedDigit()
+                        .foregroundStyle(SP.sub)
+                }
+                Spacer(minLength: 8)
+                Text(PayrollEngine.formatMoneySmart(row.totalDayPay))
+                    .font(.sp(.title, .semibold))
+                    .monospacedDigit()
+                    .foregroundStyle(.white)
+            }
+            .padding(.horizontal, SP.pad)
+            .padding(.vertical, 12)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
     }
 
     func buildStatementPlainText(comp: PayrollEngine.MonthComputation, settings: PayrollSettings) -> String {
         var lines: [String] = [
-            "📋 \(settings.myName)｜\(vm.viewYear)年\(vm.viewMonth)月 打工薪資對帳單",
+            "\(settings.myName)｜\(vm.viewYear)年\(vm.viewMonth)月 打工薪資對帳單",
             "時薪：$\(Int(settings.hourlyWage))｜加班倍率：×\(String(format: "%g", settings.otMultiplier))",
             "────────────────────"
         ]
@@ -83,7 +94,7 @@ extension BillTabView {
         lines.append("正常工時：\(PayrollEngine.formatHours(comp.normalMinTotal)) 小時 (\(PayrollEngine.formatMoney(comp.normalPay)))")
         lines.append("累計加班：\(comp.otMinTotal) 分鐘 (\(PayrollEngine.formatMoney(comp.otPay)))")
         lines.append("全勤獎金：\(PayrollEngine.formatMoney(comp.bonus)) (\(comp.bonusOk ? "全勤達成" : "未達成"))")
-        lines.append("💰 應領總薪資：\(PayrollEngine.formatMoney(comp.total))")
+        lines.append("應領總薪資：\(PayrollEngine.formatMoney(comp.total))")
         return lines.joined(separator: "\n")
     }
 }

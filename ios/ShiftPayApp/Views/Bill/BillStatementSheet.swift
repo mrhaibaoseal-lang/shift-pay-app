@@ -12,23 +12,23 @@ struct BillStatementSheet: View {
             ScrollView {
                 VStack(spacing: 16) {
                     statementRenderableView(comp: comp, settings: s)
-                        .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
+                        .clipShape(RoundedRectangle(cornerRadius: SP.cardRadius, style: .continuous))
 
                     Button {
                         saveStatementImageToPhotos(comp: comp, settings: s)
                     } label: {
                         Label("儲存高清對帳單長圖至相簿", systemImage: "square.and.arrow.down.fill")
-                            .font(.system(size: 15, weight: .bold))
+                            .font(.sp(.body, .bold))
                             .frame(maxWidth: .infinity)
                             .padding(.vertical, 14)
-                            .background(Color(hex: "#0A84FF"), in: RoundedRectangle(cornerRadius: 16))
+                            .background(Color(hex: "#0A84FF"), in: RoundedRectangle(cornerRadius: SP.innerRadius))
                             .foregroundStyle(.white)
                     }
                 }
                 .padding(16)
             }
             .background(Color(hex: "#1C1C1E").ignoresSafeArea())
-            .navigationTitle("🧾 月底薪資核對單")
+            .navigationTitle("月底薪資核對單")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
@@ -43,17 +43,17 @@ struct BillStatementSheet: View {
             HStack {
                 VStack(alignment: .leading, spacing: 2) {
                     Text("\(String(vm.viewYear)) 年 \(vm.viewMonth) 月・打工薪資核對單")
-                        .font(.system(size: 12, weight: .semibold))
+                        .font(.sp(.caption, .semibold))
                         .foregroundStyle(.gray)
                     Text("\(settings.myName)")
-                        .font(.system(size: 22, weight: .heavy))
+                        .font(.sp(.title, .bold))
                         .foregroundStyle(.black)
                 }
                 Spacer()
                 VStack(alignment: .trailing, spacing: 2) {
-                    Text("應領總額").font(.system(size: 11)).foregroundStyle(.gray)
+                    Text("應領總額").font(.sp(.caption)).foregroundStyle(.gray)
                     Text(PayrollEngine.formatMoney(comp.total))
-                        .font(.system(size: 26, weight: .heavy))
+                        .font(.sp(.title, .bold))
                         .monospacedDigit()
                         .foregroundStyle(Color(hex: "#0A84FF"))
                 }
@@ -64,21 +64,21 @@ struct BillStatementSheet: View {
             ForEach(comp.rows) { row in
                 HStack {
                     Text("\(row.month)/\(row.day)(\(row.weekdayText))")
-                        .font(.system(size: 12, weight: .bold))
+                        .font(.sp(.caption, .bold))
                         .monospacedDigit()
                         .foregroundStyle(.black)
                         .frame(width: 66, alignment: .leading)
                     Text("\(row.shift.start)-\(row.shift.end)")
-                        .font(.system(size: 12))
+                        .font(.sp(.caption))
                         .monospacedDigit()
                         .foregroundStyle(.black.opacity(0.8))
                     Spacer()
                     Text("\(PayrollEngine.formatHours(row.normalMin))h\(row.otMin > 0 ? " +\(row.otMin)m" : "")")
-                        .font(.system(size: 12))
+                        .font(.sp(.caption))
                         .monospacedDigit()
                         .foregroundStyle(.gray)
                     Text(PayrollEngine.formatMoneySmart(row.totalDayPay))
-                        .font(.system(size: 12, weight: .bold))
+                        .font(.sp(.caption, .bold))
                         .monospacedDigit()
                         .foregroundStyle(.black)
                         .frame(width: 68, alignment: .trailing)
@@ -94,7 +94,7 @@ struct BillStatementSheet: View {
                 Spacer()
                 Text("全勤：\(PayrollEngine.formatMoney(comp.bonus))")
             }
-            .font(.system(size: 11, weight: .semibold))
+            .font(.sp(.caption, .semibold))
             .foregroundStyle(.black.opacity(0.75))
         }
         .padding(18)
@@ -110,7 +110,7 @@ struct BillStatementSheet: View {
         if let uiImage = renderer.uiImage {
             UIImageWriteToSavedPhotosAlbum(uiImage, nil, nil, nil)
             HapticsManager.shared.success()
-            vm.showToast("📸 已將高清對帳單長圖儲存至 iPhone 相簿！", style: .success)
+            vm.showToast("已將高清對帳單長圖儲存至 iPhone 相簿！", style: .success)
         }
     }
 }

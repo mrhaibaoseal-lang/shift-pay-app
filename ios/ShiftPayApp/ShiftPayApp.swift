@@ -27,14 +27,14 @@ struct MainRootView: View {
 
             VStack(spacing: 0) {
                 topHeaderBar
-                    .padding(.horizontal, 16)
+                    .padding(.horizontal, SP.pad)
                     .padding(.top, 8)
-                    .padding(.bottom, 10)
+                    .padding(.bottom, 12)
 
                 if vm.activeTab == .schedule || vm.activeTab == .bill {
                     sharedMonthSwitcher
-                        .padding(.horizontal, 16)
-                        .padding(.bottom, 10)
+                        .padding(.horizontal, SP.pad)
+                        .padding(.bottom, 12)
                 }
 
                 TabContentContainer(vm: vm)
@@ -96,11 +96,10 @@ struct MainRootView: View {
         .onAppear {
             SharedStore.shared.mirrorStateToAppGroup(vm.state)
             Task { await AIBridgeSync.shared.sync(state: vm.state) }
+            // 清掉舊版排的起床鬧鐘，只重排前一晚提醒
             AlarmNotificationService.shared.configureNotificationCategories()
-            if vm.state.settings.reminders.autoScheduleNotifications {
-                Task {
-                    _ = await AlarmNotificationService.shared.syncUpcomingNotifications(state: vm.state)
-                }
+            Task {
+                _ = await AlarmNotificationService.shared.syncUpcomingNotifications(state: vm.state)
             }
         }
     }
@@ -138,7 +137,7 @@ extension MainRootView {
             HStack(spacing: 8) {
                 Image(systemName: "sparkles")
                 Text("AI 送來 \(bridge.pendingDayCount) 天班表，點這裡確認")
-                    .font(.system(size: 13, weight: .bold))
+                    .font(.sp(.body, .semibold))
             }
             .padding(.horizontal, 16)
             .padding(.vertical, 10)

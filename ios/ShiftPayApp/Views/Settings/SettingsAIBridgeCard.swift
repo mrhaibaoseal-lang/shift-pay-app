@@ -18,12 +18,8 @@ struct SettingsAIBridgeCard: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Label("AI 助理連接（Claude／Muse）", systemImage: "link.badge.plus")
-                .font(.system(size: 15, weight: .bold))
-                .foregroundStyle(.white)
-
-            Text("把班表（文字或照片）傳給 Claude 或 Muse，它整理好給你看過，再送到這裡。送來的班表會出現在「AI 送來的班表」，你勾選、按確認後才寫入，鬧鐘照舊自動排。")
-                .font(.system(size: 11))
+            Text("把班表（文字或照片）傳給 Claude 或 Muse，它整理好給你看過，再送到這裡。送來的班表會出現在「AI 送來的班表」，你勾選、按確認後才寫入。")
+                .font(.sp(.caption))
                 .foregroundStyle(.white.opacity(0.55))
 
             if bridge.isConnected {
@@ -32,8 +28,7 @@ struct SettingsAIBridgeCard: View {
                 connectContent
             }
         }
-        .padding(16)
-        .background(Color(hex: "#1C1C1E"), in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+        .spCard()
         .alert(message ?? "", isPresented: Binding(get: { message != nil }, set: { if !$0 { message = nil } })) {
             Button("好") { message = nil }
         }
@@ -72,22 +67,22 @@ struct SettingsAIBridgeCard: View {
                 Task {
                     let err = await bridge.connect(url: url, token: token, state: vm.state)
                     working = false
-                    if let err { message = err } else { token = ""; message = "連接成功 ✅ 接著產生 Claude／Muse 的連接網址。" }
+                    if let err { message = err } else { token = ""; message = "連接成功。接著產生 Claude／Muse 的連接網址。" }
                 }
             } label: {
                 HStack {
                     Text(working ? "連接中…" : "連接")
                     if working { Spacer(); ProgressView().tint(.black) }
                 }
-                .font(.system(size: 14, weight: .bold))
+                .font(.sp(.body, .bold))
                 .frame(maxWidth: .infinity)
                 .padding(.vertical, 11)
-                .background(Color(hex: "#30D158"), in: RoundedRectangle(cornerRadius: 12))
+                .background(Color(hex: "#30D158"), in: RoundedRectangle(cornerRadius: SP.innerRadius))
                 .foregroundStyle(.black)
             }
             .disabled(working || url.isEmpty || token.isEmpty)
             Text("網址和 App token 在 Worker 的 /setup 頁（第一次部署後打開一次）。token 只存在這支手機的 Keychain。")
-                .font(.system(size: 10))
+                .font(.sp(.caption))
                 .foregroundStyle(.white.opacity(0.45))
         }
     }
@@ -98,23 +93,23 @@ struct SettingsAIBridgeCard: View {
         VStack(alignment: .leading, spacing: 10) {
             HStack {
                 Text("已連接 \(bridge.baseURL.replacingOccurrences(of: "https://", with: ""))")
-                    .font(.system(size: 11, design: .monospaced))
+                    .font(.sp(.caption, .regular, mono: true))
                     .foregroundStyle(.white.opacity(0.6))
                     .lineLimit(1)
                 Spacer()
                 Button(bridge.syncing ? "同步中…" : "立即同步") {
                     Task { await bridge.sync(state: vm.state, force: true) }
                 }
-                .font(.system(size: 12, weight: .bold))
+                .font(.sp(.caption, .bold))
                 .disabled(bridge.syncing)
             }
             if let last = bridge.lastSync {
                 Text("上次同步：\(last.formatted(date: .abbreviated, time: .shortened))")
-                    .font(.system(size: 10)).foregroundStyle(.white.opacity(0.45))
+                    .font(.sp(.caption)).foregroundStyle(.white.opacity(0.45))
             }
             if let e = bridge.lastError {
                 Label(e, systemImage: "exclamationmark.triangle.fill")
-                    .font(.system(size: 11)).foregroundStyle(.orange)
+                    .font(.sp(.caption)).foregroundStyle(.orange)
             }
 
             connectorRow(who: "claude", name: "Claude", on: claudeOn)
@@ -125,7 +120,7 @@ struct SettingsAIBridgeCard: View {
             }
 
             Button("中斷連接", role: .destructive) { confirmDisconnect = true }
-                .font(.system(size: 12, weight: .bold))
+                .font(.sp(.caption, .bold))
         }
     }
 
@@ -133,29 +128,29 @@ struct SettingsAIBridgeCard: View {
         HStack(spacing: 8) {
             Circle().fill(on == true ? Color(hex: "#30D158") : .white.opacity(0.25)).frame(width: 8, height: 8)
             Text("\(name)\(on == true ? "：已啟用" : "：未啟用")")
-                .font(.system(size: 13, weight: .semibold))
+                .font(.sp(.body, .semibold))
                 .foregroundStyle(.white)
             Spacer()
             Button(on == true ? "換新網址" : "產生連接網址") { make(who) }
-                .font(.system(size: 12, weight: .bold))
+                .font(.sp(.caption, .bold))
                 .disabled(working)
             if on == true {
                 Button("停用") { confirmRevoke = who }
-                    .font(.system(size: 12, weight: .bold))
+                    .font(.sp(.caption, .bold))
                     .foregroundStyle(Color(hex: "#FF453A"))
                     .disabled(working)
             }
         }
         .padding(10)
-        .background(.white.opacity(0.05), in: RoundedRectangle(cornerRadius: 12))
+        .background(.white.opacity(0.05), in: RoundedRectangle(cornerRadius: SP.innerRadius))
     }
 
     private func shownConnector(_ who: String, _ info: AIBridgeSync.ConnectorInfo) -> some View {
         VStack(alignment: .leading, spacing: 6) {
             Text(who == "claude" ? "Claude 連接網址" : "Muse 連接網址")
-                .font(.system(size: 13, weight: .bold)).foregroundStyle(.white)
+                .font(.sp(.body, .bold)).foregroundStyle(.white)
             Text(info.mcpUrl)
-                .font(.system(size: 11, design: .monospaced))
+                .font(.sp(.caption, .regular, mono: true))
                 .foregroundStyle(.white.opacity(0.85))
                 .textSelection(.enabled)
                 .lineLimit(3)
@@ -165,21 +160,21 @@ struct SettingsAIBridgeCard: View {
                     ? "已複製。到 Claude 的「設定 → 連接器 → 新增自訂連接器」，名稱填「打工薪水帳」，網址貼上，驗證留空。"
                     : "已複製。到 Muse 的「設定 → Connectors → Add custom connector」，網址貼上，驗證選 None。"
             }
-            .font(.system(size: 12, weight: .bold))
+            .font(.sp(.caption, .bold))
             if who == "muse" {
                 Text("Muse 也可以改用：網址 \(info.mcpBase)，驗證選 Bearer token，再貼下面這組 token。")
-                    .font(.system(size: 10)).foregroundStyle(.white.opacity(0.55))
+                    .font(.sp(.caption)).foregroundStyle(.white.opacity(0.55))
                 Button("複製 Muse token") {
                     UIPasteboard.general.string = info.token
                     message = "已複製 token。"
                 }
-                .font(.system(size: 12, weight: .bold))
+                .font(.sp(.caption, .bold))
             }
             Text("這個網址就是鑰匙，只顯示這一次。不要貼到別的地方或傳給別人；外流了就按「換新網址」。")
-                .font(.system(size: 10)).foregroundStyle(.orange)
+                .font(.sp(.caption)).foregroundStyle(.orange)
         }
         .padding(10)
-        .background(Color.blue.opacity(0.12), in: RoundedRectangle(cornerRadius: 12))
+        .background(Color.blue.opacity(0.12), in: RoundedRectangle(cornerRadius: SP.innerRadius))
     }
 
     private func field(_ placeholder: String, text: Binding<String>, secure: Bool) -> some View {
@@ -189,9 +184,9 @@ struct SettingsAIBridgeCard: View {
         .textInputAutocapitalization(.never)
         .autocorrectionDisabled()
         .submitLabel(.done)
-        .font(.system(size: 13))
+        .font(.sp(.body))
         .padding(10)
-        .background(.white.opacity(0.08), in: RoundedRectangle(cornerRadius: 10))
+        .background(.white.opacity(0.08), in: RoundedRectangle(cornerRadius: SP.innerRadius))
     }
 
     // MARK: - 動作

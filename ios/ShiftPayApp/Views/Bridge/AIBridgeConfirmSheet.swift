@@ -11,14 +11,14 @@ struct AIBridgeConfirmSheet: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 14) {
                     if bridge.pending.isEmpty {
-                        Text("沒有等你確認的班表了 👍")
-                            .font(.system(size: 14, weight: .medium))
+                        Text("沒有等你確認的班表了")
+                            .font(.sp(.body, .medium))
                             .foregroundStyle(.white.opacity(0.6))
                             .frame(maxWidth: .infinity)
                             .padding(.top, 40)
                     } else {
                         Text("下面是 Claude／Muse 幫你整理的班表，還沒寫進去。勾掉不要的天，再按確認。")
-                            .font(.system(size: 12))
+                            .font(.sp(.caption))
                             .foregroundStyle(.white.opacity(0.6))
                         ForEach(bridge.pending) { batch in
                             AIBridgeBatchCard(vm: vm, batch: batch)
@@ -28,7 +28,7 @@ struct AIBridgeConfirmSheet: View {
                 .padding(16)
             }
             .background(Color(hex: "#1C1C1E").ignoresSafeArea())
-            .navigationTitle("🤖 AI 送來的班表")
+            .navigationTitle("AI 送來的班表")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
@@ -77,24 +77,24 @@ private struct AIBridgeBatchCard: View {
         VStack(alignment: .leading, spacing: 10) {
             HStack {
                 Text(batch.sourceName)
-                    .font(.system(size: 11, weight: .heavy))
+                    .font(.sp(.caption, .bold))
                     .padding(.horizontal, 8).padding(.vertical, 3)
                     .background(Color.purple.opacity(0.25), in: Capsule())
                     .foregroundStyle(Color(hex: "#BF5AF2"))
                 Text(batch.summary ?? "班表")
-                    .font(.system(size: 14, weight: .bold))
+                    .font(.sp(.body, .bold))
                     .foregroundStyle(.white)
                     .lineLimit(2)
                 Spacer()
                 Text(batch.createdDate.formatted(date: .abbreviated, time: .shortened))
-                    .font(.system(size: 10))
+                    .font(.sp(.caption))
                     .foregroundStyle(.white.opacity(0.45))
             }
 
             if let m = batch.replaceMonth, !monthDaysToClear.isEmpty {
                 Toggle(isOn: $clearMonth) {
                     Text("整月以這批為準：清掉 \(m) 另外 \(monthDaysToClear.count) 天的班（\(monthDaysToClear.map(dayLabel).joined(separator: "、"))）")
-                        .font(.system(size: 12, weight: .semibold))
+                        .font(.sp(.caption, .semibold))
                         .foregroundStyle(Color(hex: "#FF9F0A"))
                 }
                 .tint(Color(hex: "#FF9F0A"))
@@ -120,27 +120,27 @@ private struct AIBridgeBatchCard: View {
                     confirmDiscard = true
                 } label: {
                     Text("整批不要")
-                        .font(.system(size: 14, weight: .bold))
+                        .font(.sp(.body, .bold))
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, 12)
-                        .background(.white.opacity(0.1), in: RoundedRectangle(cornerRadius: 14))
+                        .background(.white.opacity(0.1), in: RoundedRectangle(cornerRadius: SP.innerRadius))
                         .foregroundStyle(.white)
                 }
                 Button {
                     apply()
                 } label: {
-                    Text("✅ 確認寫入 \(checkedCount) 項")
-                        .font(.system(size: 14, weight: .heavy))
+                    Text("確認寫入 \(checkedCount) 項")
+                        .font(.sp(.body, .bold))
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, 12)
-                        .background(checkedCount > 0 ? Color(hex: "#30D158") : .gray.opacity(0.4), in: RoundedRectangle(cornerRadius: 14))
+                        .background(checkedCount > 0 ? Color(hex: "#30D158") : .gray.opacity(0.4), in: RoundedRectangle(cornerRadius: SP.innerRadius))
                         .foregroundStyle(.black)
                 }
                 .disabled(checkedCount == 0)
             }
         }
-        .padding(14)
-        .background(.white.opacity(0.05), in: RoundedRectangle(cornerRadius: 18))
+        .padding(16)
+        .background(.white.opacity(0.05), in: RoundedRectangle(cornerRadius: SP.cardRadius))
         .confirmationDialog("不要這批班表？", isPresented: $confirmDiscard, titleVisibility: .visible) {
             Button("整批不要", role: .destructive) {
                 AIBridgeSync.shared.finish(batch.id)
@@ -162,17 +162,17 @@ private struct AIBridgeBatchCard: View {
                     .foregroundStyle(on ? Color(hex: destructive ? "#FF453A" : "#0A84FF") : .white.opacity(0.4))
                 VStack(alignment: .leading, spacing: 2) {
                     Text(title)
-                        .font(.system(size: 13, weight: .bold, design: .monospaced))
+                        .font(.sp(.body, .bold, mono: true))
                         .foregroundStyle(destructive ? Color(hex: "#FF453A") : .white)
                     if !detail.isEmpty {
-                        Text(detail).font(.system(size: 11)).foregroundStyle(.white.opacity(0.6)).lineLimit(2)
+                        Text(detail).font(.sp(.caption)).foregroundStyle(.white.opacity(0.6)).lineLimit(2)
                     }
-                    Text(existing).font(.system(size: 10)).foregroundStyle(.white.opacity(0.4))
+                    Text(existing).font(.sp(.caption)).foregroundStyle(.white.opacity(0.4))
                 }
                 Spacer()
             }
             .padding(8)
-            .background(.white.opacity(0.04), in: RoundedRectangle(cornerRadius: 10))
+            .background(.white.opacity(0.04), in: RoundedRectangle(cornerRadius: SP.innerRadius))
         }
         .buttonStyle(.plain)
     }
@@ -194,6 +194,6 @@ private struct AIBridgeBatchCard: View {
         var parts: [String] = []
         if written > 0 { parts.append("寫入 \(written) 天") }
         if !(cleared + deletes).isEmpty { parts.append("清掉 \((cleared + deletes).count) 天") }
-        vm.showToast("🎉 已\(parts.joined(separator: "、"))班表", style: .success)
+        vm.showToast("已\(parts.joined(separator: "、"))班表", style: .success)
     }
 }

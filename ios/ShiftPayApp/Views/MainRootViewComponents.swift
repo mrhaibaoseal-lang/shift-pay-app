@@ -5,29 +5,39 @@ extension MainRootView {
     @ViewBuilder
     var stampModeFloatingBar: some View {
         let isClear = (vm.activeStampId == "clear")
+        let quick = QuickShift.from(armedId: vm.activeStampId)
         let stamp = vm.state.stamps.first { $0.id == vm.activeStampId }
+        let tint: Color = isClear ? SP.red : Color(hex: stamp?.color ?? "#0A84FF")
+        let message: String = {
+            if isClear { return "橡皮擦：點月曆日期清除班" }
+            if let quick { return "連續蓋章「\(quick.label)」：點月曆日期（平日、假日自動套時間）" }
+            return "蓋章「\(stamp?.name ?? "")」：點月曆日期"
+        }()
+
         HStack(spacing: 10) {
             Circle()
-                .fill(isClear ? Color.red : Color(hex: stamp?.color ?? "#0A84FF"))
+                .fill(tint)
                 .frame(width: 24, height: 24)
                 .overlay {
-                    Image(systemName: isClear ? "eraser.fill" : "stamp.fill")
-                        .font(.system(size: 11, weight: .bold))
+                    Image(systemName: isClear ? "eraser.fill" : (quick?.symbol ?? "stamp.fill"))
+                        .font(.sp(.caption, .bold))
                         .foregroundStyle(.white)
                 }
-            Text(isClear ? "橡皮擦模式：點選月曆日期即可清除排班" : "蓋章模式：點選月曆蓋上「\(stamp?.name ?? "")」")
-                .font(.system(size: 12, weight: .medium))
+            Text(message)
+                .font(.sp(.caption, .medium))
                 .foregroundStyle(.white.opacity(0.9))
                 .lineLimit(1)
+                .minimumScaleFactor(0.85)
             Button {
                 withAnimation(.spring(response: 0.25)) {
                     vm.activeStampId = nil
+                    vm.continuousStamp = false
                 }
             } label: {
                 Text("完成")
-                    .font(.system(size: 12, weight: .bold))
-                    .padding(.horizontal, 10)
-                    .padding(.vertical, 5)
+                    .font(.sp(.caption, .bold))
+                    .padding(.horizontal, 12)
+                    .padding(.vertical, 6)
                     .background(.white, in: Capsule())
                     .foregroundStyle(.black)
             }
@@ -42,9 +52,9 @@ extension MainRootView {
     var liquidGlassTabBar: some View {
         HStack(spacing: 0) {
             tabBarItem(tab: .schedule, icon: "calendar", title: "排班")
-            tabBarItem(tab: .bill, icon: "filemenu.and.selection", title: "帳單")
-            tabBarItem(tab: .tools, icon: "alarm.waves.left.and.right.fill", title: "鬧鐘與小工具")
-            tabBarItem(tab: .settings, icon: "slider.horizontal.3", title: "設定")
+            tabBarItem(tab: .bill, icon: "doc.text.fill", title: "帳單")
+            tabBarItem(tab: .tools, icon: "alarm.fill", title: "鬧鐘")
+            tabBarItem(tab: .settings, icon: "gearshape.fill", title: "設定")
         }
         .padding(.horizontal, 8)
         .padding(.top, 8)
@@ -66,12 +76,11 @@ extension MainRootView {
         } label: {
             VStack(spacing: 4) {
                 Image(systemName: icon)
-                    .font(.system(size: 18, weight: selected ? .bold : .medium))
-                    .scaleEffect(selected ? 1.08 : 1.0)
+                    .font(.sp(.title, selected ? .semibold : .regular))
                 Text(title)
-                    .font(.system(size: 11, weight: .semibold))
+                    .font(.sp(.caption, .semibold))
             }
-            .foregroundStyle(selected ? Color(hex: "#0A84FF") : .white.opacity(0.42))
+            .foregroundStyle(selected ? SP.accent : .white.opacity(0.42))
             .frame(maxWidth: .infinity)
             .padding(.vertical, 4)
         }
@@ -87,7 +96,7 @@ extension MainRootView {
             }
         }()
         return Text(text)
-            .font(.system(size: 13, weight: .semibold))
+            .font(.sp(.body, .semibold))
             .foregroundStyle(.white)
             .padding(.horizontal, 16)
             .padding(.vertical, 10)
@@ -108,7 +117,7 @@ struct TabContentContainer: View {
             case .bill:
                 BillTabView(vm: vm)
             case .tools:
-                ToolsTabView(vm: vm)
+                WakeTabView(vm: vm)
             case .settings:
                 SettingsTabView(vm: vm)
             }

@@ -5,7 +5,7 @@ extension DayEditorSheet {
     func attendanceStatusSection(sh: ShiftRecord) -> some View {
         VStack(alignment: .leading, spacing: 10) {
             Text("出勤狀態（影響全勤獎金判定）")
-                .font(.system(size: 12, weight: .semibold))
+                .font(.sp(.caption, .semibold))
                 .foregroundStyle(.white.opacity(0.55))
 
             HStack(spacing: 8) {
@@ -14,7 +14,7 @@ extension DayEditorSheet {
                     Button {
                         if st == .leave && sh.status != .leave {
                             HapticsManager.shared.warning()
-                            vm.showToast("⚠️ 已觸發扣除全勤獎金 \(PayrollEngine.formatMoney(Int(vm.state.settings.attendanceBonus)))", style: .warning)
+                            vm.showToast("已觸發扣除全勤獎金 \(PayrollEngine.formatMoney(Int(vm.state.settings.attendanceBonus)))", style: .warning)
                         } else {
                             HapticsManager.shared.lightTap()
                         }
@@ -22,10 +22,10 @@ extension DayEditorSheet {
                         vm.save()
                     } label: {
                         Text(st.title)
-                            .font(.system(size: 12, weight: .bold))
+                            .font(.sp(.caption, .bold))
                             .frame(maxWidth: .infinity)
                             .padding(.vertical, 9)
-                            .background(active ? Color(hex: "#0A84FF") : .white.opacity(0.08), in: RoundedRectangle(cornerRadius: 10))
+                            .background(active ? Color(hex: "#0A84FF") : .white.opacity(0.08), in: RoundedRectangle(cornerRadius: SP.innerRadius))
                             .foregroundStyle(.white)
                     }
                 }
@@ -46,8 +46,8 @@ extension DayEditorSheet {
                 .pickerStyle(.segmented)
             }
         }
-        .padding(14)
-        .background(.white.opacity(0.05), in: RoundedRectangle(cornerRadius: 18))
+        .padding(16)
+        .background(.white.opacity(0.05), in: RoundedRectangle(cornerRadius: SP.cardRadius))
     }
 
     func noteAndDeleteSection(sh: ShiftRecord) -> some View {
@@ -61,7 +61,7 @@ extension DayEditorSheet {
             ))
             .submitLabel(.done)
             .padding(12)
-            .background(.white.opacity(0.08), in: RoundedRectangle(cornerRadius: 12))
+            .background(.white.opacity(0.08), in: RoundedRectangle(cornerRadius: SP.innerRadius))
 
             Button(role: .destructive) {
                 vm.state.shifts.removeValue(forKey: dateKey)
@@ -70,10 +70,10 @@ extension DayEditorSheet {
                 dismiss()
             } label: {
                 Label("刪除這天的排班", systemImage: "trash.fill")
-                    .font(.system(size: 14, weight: .bold))
+                    .font(.sp(.body, .bold))
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, 12)
-                    .background(Color.red.opacity(0.18), in: RoundedRectangle(cornerRadius: 14))
+                    .background(Color.red.opacity(0.18), in: RoundedRectangle(cornerRadius: SP.innerRadius))
                     .foregroundStyle(Color(hex: "#FF453A"))
             }
         }

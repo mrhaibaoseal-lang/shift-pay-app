@@ -25,13 +25,13 @@ public enum AIProviderTier: String, Codable, CaseIterable, Identifiable, Sendabl
     public var title: String {
         switch self {
         case .appleFoundation:
-            return "🍎 Apple Foundation Models (裝置端 + Vision)"
+            return "Apple Foundation Models（裝置端 + Vision）"
         case .hybridDynamic:
-            return "⚡ DynamicProfile 智慧混合 (Vision 定位 + 雲端大模型)"
+            return "DynamicProfile 智慧混合（Vision 定位 + 雲端大模型）"
         case .gemini:
-            return "✨ Google Gemini 多模態模型"
+            return "Google Gemini 多模態模型"
         case .claude:
-            return "🤖 Anthropic Claude 多模態模型"
+            return "Anthropic Claude 多模態模型"
         }
     }
 

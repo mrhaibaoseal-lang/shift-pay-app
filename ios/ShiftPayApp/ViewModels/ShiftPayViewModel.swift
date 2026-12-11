@@ -10,6 +10,10 @@ public final class ShiftPayViewModel {
     public var viewMonth: Int
     public var activeTab: AppTab = .schedule
     public var activeStampId: String? = nil
+    /// 排班分頁目前選到的日期（"YYYY-MM-DD"）
+    public var selectedDateKey: String = ""
+    /// 連續蓋章模式：開啟後點早／晚／整會「拿起」那個章，再一直點月曆日期蓋
+    public var continuousStamp: Bool = false
 
     // Sheet 控制狀態
     public var editingDateKey: String? = nil
@@ -39,6 +43,7 @@ public final class ShiftPayViewModel {
         let cal = Calendar(identifier: .gregorian)
         self.viewYear = cal.component(.year, from: now)
         self.viewMonth = cal.component(.month, from: now)
+        self.selectedDateKey = Self.todayKey()
     }
 
     public var currentMonthComputation: PayrollEngine.MonthComputation {
@@ -51,10 +56,8 @@ public final class ShiftPayViewModel {
 
     public func save() {
         SharedStore.shared.saveState(state, viewYear: viewYear, viewMonth: viewMonth)
-        if state.settings.reminders.autoScheduleNotifications {
-            Task {
-                _ = await AlarmNotificationService.shared.syncUpcomingNotifications(state: state)
-            }
+        Task {
+            _ = await AlarmNotificationService.shared.syncUpcomingNotifications(state: state)
         }
     }
 
@@ -83,6 +86,7 @@ public final class ShiftPayViewModel {
             viewYear = y
             viewMonth = m
         }
+        syncSelectionToViewMonth()
         HapticsManager.shared.lightTap()
     }
 
@@ -93,17 +97,22 @@ public final class ShiftPayViewModel {
             viewYear = cal.component(.year, from: now)
             viewMonth = cal.component(.month, from: now)
         }
+        selectedDateKey = Self.todayKey()
         HapticsManager.shared.lightTap()
         showToast("已回到本月")
     }
 
     // MARK: - 蓋章與點擊日期邏輯
     public func handleCalendarDayTap(dateKey: String) {
+        selectedDateKey = dateKey
         if let stampId = activeStampId {
-            applyStamp(dateKey: dateKey, stampId: stampId)
+            if let kind = QuickShift.from(armedId: stampId) {
+                applyQuick(kind, dateKey: dateKey)
+            } else {
+                applyStamp(dateKey: dateKey, stampId: stampId)
+            }
         } else {
             HapticsManager.shared.lightTap()
-            editingDateKey = dateKey
         }
     }
 
@@ -136,7 +145,7 @@ public final class ShiftPayViewModel {
 
     // MARK: - 匯入班表（照片 AI 辨識、Claude／Muse 送來的班表共用）
 
-    /// 把核對過的班表寫進 state（不存檔，呼叫端最後要 save()，存檔時照舊重排鬧鐘）。
+    /// 把核對過的班表寫進 state（不存檔，呼叫端最後要 save()，存檔時重排前一晚提醒）。
     /// clearMonthPrefix＝"YYYY-MM"：先清掉那個月的班（整月覆蓋）。同一天原本記的加班、出勤狀態會保留。
     /// 回傳寫入幾天。
     @discardableResult
