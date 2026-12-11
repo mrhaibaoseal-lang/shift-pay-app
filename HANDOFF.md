@@ -11,6 +11,12 @@
 - 被擋住的問題：分頁列（和連續蓋章提示條）是浮在畫面上的，所以排班頁捲動區用 `safeAreaInset(edge: .bottom)` 預留 80（連續蓋章 135），可見範圍停在分頁列上緣；選了日期會自動捲到當日資訊列（連續蓋章時不捲）。
 - 模擬器截圖多兩張：`schedule-no-next.png`（`SHIFTPAY_DEMO=empty`）、`schedule-next-month.png`（`SHIFTPAY_MONTH_OFFSET=1`）。
 - 分支：舊分支名的 PR 已合併、不能強推，改用新分支 `claude/next-shift-*`。
+- **狀態**：PR #6 已合併（squash `07a9e49`），IPA 已打包，release「打工薪水帳 V3.2.2 (iOS 27 原生版)」已發佈到 Feather 來源（2026-12-11 16:23 UTC）。
+- CI 注意：GitHub 的 Mac 機器偶爾會卡住（開模擬器卡 30 分鐘、compile-app 跑 15 分鐘被取消，都沒有程式錯誤），用 `rerun-failed-jobs` 重跑就過。Cloudflare「Workers Builds」在 PR 分支一定失敗、main 上正常，不用理。
+
+### 下一步
+- 使用者手機上看：沒選日期時的「下一個班」卡片、點卡片跳到那天、看別月時仍顯示真正的下一班、選日期後當日資訊列不被分頁列擋住。
+- 起床 App 支援後，在鬧鐘分頁加「送到起床 App」按鈕。
 
 ---
 
