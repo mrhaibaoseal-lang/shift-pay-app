@@ -97,8 +97,8 @@ extension ScheduleTabView {
             .background(AD.surface1, in: RoundedRectangle(cornerRadius: AD.cardRadius, style: .continuous))
             .contentShape(Rectangle())
         }
+        // 沒有班時點了沒反應（不用 .disabled，免得整張卡被系統調淡）
         .buttonStyle(.plain)
-        .disabled(next == nil)
     }
 
     private func relativeLabel(_ days: Int) -> String {

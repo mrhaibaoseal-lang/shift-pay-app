@@ -33,7 +33,7 @@ struct ScheduleTabView: View {
             .onChange(of: vm.selectedDateKey) { _, key in
                 scrollToDayBar(proxy, key: key)
             }
-            .onAppear { scrollToDayBar(proxy, key: vm.selectedDateKey) }
+            .onAppear { scrollToDayBar(proxy, key: vm.selectedDateKey, delay: 0.4) }
         }
         .horizontalMonthSwipe(vm: vm)
     }
@@ -41,9 +41,10 @@ struct ScheduleTabView: View {
     static let dayBarId = "selected-day-bar"
 
     /// 選了日期：把當日資訊列捲到看得見（連續蓋章時不捲，免得一直跳）。
-    private func scrollToDayBar(_ proxy: ScrollViewProxy, key: String) {
+    private func scrollToDayBar(_ proxy: ScrollViewProxy, key: String, delay: Double = 0.05) {
         guard !key.isEmpty, vm.activeStampId == nil else { return }
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.05) {
+        // 剛出現時畫面還沒排好，等久一點再捲
+        DispatchQueue.main.asyncAfter(deadline: .now() + delay) {
             withAnimation(.easeOut(duration: 0.25)) {
                 proxy.scrollTo(Self.dayBarId, anchor: .bottom)
             }
