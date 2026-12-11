@@ -9,7 +9,9 @@ v3.2.0 是照文字描述做的，跟草稿差很多，使用者不滿意。這�
 - 一開始不選日期（`selectedDateKey == ""`）；再點同一天收起；換月清掉選取。沒選日期點膠囊會提示先點日期。
 - 細線顏色：早藍、晚橘、整綠（看班別名字），其他班別用班別顏色，請假不計薪灰色。v3.2.0 月曆上的加班黃點、代班青框拿掉了（草稿沒有），改在當日資訊列顯示。
 - 選取中的日期用很淡的底色（草稿沒畫選取狀態）。
-- **模擬器截圖**：`pr-check.yml` 的 `ui-screenshot` job 在模擬器跑 App，產出 artifact `schedule-screenshots`（沒選日期／選 12 號）。示範資料只在 Debug＋模擬器（`SHIFTPAY_DEMO=1`、`SHIFTPAY_SELECT=日`），正式 IPA 不含。
+- 草稿外的部分也用同一套（`AD`）：當日資訊列、清除這天／連續蓋章膠囊、連續蓋章時下方提示條（`MainRootViewComponents.swift`）、編輯這天畫面（`DayEditor*.swift` 用 `.font(.ad(...))`、卡片 #2C2C2E 圓角 25、選項膠囊）。AI 班表紫色提示、toast 是全 App 共用，沒改。
+- **實機對照**：`docs/design/actual/`（CI 自動 commit 回 PR 分支）。v3.2.1 對照結果：主畫面跟草稿順序、比例一致；模擬器時薪是預設值，所以金額不是 206 的數字。
+- **模擬器截圖**：`pr-check.yml` 的 `ui-screenshot` job 在模擬器跑 App，產出四張（沒選日期／選 12 號／連續蓋章中／編輯畫面），存 artifact 並 commit 到 PR 分支 `docs/design/actual/`（artifact 下載網址被雲端工作環境網路擋，所以改 commit）。示範資料只在 Debug＋模擬器（`SHIFTPAY_DEMO=1`、`SHIFTPAY_SELECT=日`、`SHIFTPAY_EDIT=日`、`SHIFTPAY_ARM=full`），正式 IPA 不含。
 
 ### 下一步
 - 使用者手機上對照草稿看排班分頁；尺寸若覺得太大／太小，調 `AD.k`。
