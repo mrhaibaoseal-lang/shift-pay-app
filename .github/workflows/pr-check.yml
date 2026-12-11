@@ -143,6 +143,14 @@ jobs:
           SIMCTL_CHILD_SHIFTPAY_DEMO=1 SIMCTL_CHILD_SHIFTPAY_EDIT=12 xcrun simctl launch "$UDID" com.mrhaibaoseal.shiftpay
           sleep 8
           xcrun simctl io "$UDID" screenshot shots/day-editor.png
+          xcrun simctl terminate "$UDID" com.mrhaibaoseal.shiftpay
+          SIMCTL_CHILD_SHIFTPAY_DEMO=empty xcrun simctl launch "$UDID" com.mrhaibaoseal.shiftpay
+          sleep 8
+          xcrun simctl io "$UDID" screenshot shots/schedule-no-next.png
+          xcrun simctl terminate "$UDID" com.mrhaibaoseal.shiftpay
+          SIMCTL_CHILD_SHIFTPAY_DEMO=1 SIMCTL_CHILD_SHIFTPAY_MONTH_OFFSET=1 xcrun simctl launch "$UDID" com.mrhaibaoseal.shiftpay
+          sleep 8
+          xcrun simctl io "$UDID" screenshot shots/schedule-next-month.png
 
       - uses: actions/upload-artifact@v4
         with:

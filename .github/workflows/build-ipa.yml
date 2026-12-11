@@ -171,8 +171,8 @@ jobs:
           gh release create latest-feather \
             ShiftPay-iOS27-Feather.ipa \
             ShiftPay-iOS27-WithWidget.ipa \
-            --title "打工薪水帳 V3.2.1 (iOS 27 原生版)" \
-            --notes "v3.2.1：排班分頁照 A 卡片月曆草稿重排（月份標題＋匯入、薪水卡、早晚整膠囊、週一開頭月曆＋彩色細線，點日期才出現當日資訊列）。v3.2.0：介面翻新（卡片月曆、早／晚／整快速蓋章、帳單摘要、設定分組）；打工薪水帳不再自己響起床鬧鐘，鬧鐘分頁改成顯示每班幾點起床。v3.1.1：Claude／Muse 送完班表後附的「打開打工薪水帳」按鈕，點了直接開到 AI 班表確認卡（只打開畫面，不會自己寫入）。v3.1.0：可以連接 Claude／Muse，你確認後才寫入；API 金鑰只存在這支手機的 Keychain。"
+            --title "打工薪水帳 V3.2.2 (iOS 27 原生版)" \
+            --notes "v3.2.2：排班分頁沒點日期時，月曆下面顯示「下一個班」（點了跳到那天）；點日期後當日資訊列會自動捲到看得見。v3.2.1：排班分頁照 A 卡片月曆草稿重排（月份標題＋匯入、薪水卡、早晚整膠囊、週一開頭月曆＋彩色細線，點日期才出現當日資訊列）。v3.2.0：介面翻新（卡片月曆、早／晚／整快速蓋章、帳單摘要、設定分組）；打工薪水帳不再自己響起床鬧鐘，鬧鐘分頁改成顯示每班幾點起床。v3.1.1：Claude／Muse 送完班表後附的「打開打工薪水帳」按鈕，點了直接開到 AI 班表確認卡（只打開畫面，不會自己寫入）。v3.1.0：可以連接 Claude／Muse，你確認後才寫入；API 金鑰只存在這支手機的 Keychain。"
 
       - name: Publish to private Feather source
         uses: mrhaibaoseal-lang/feather-source@main
