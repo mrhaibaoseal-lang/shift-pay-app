@@ -1,29 +1,53 @@
 import SwiftUI
 
 /// 排班分頁：照 docs/design/shiftpay-a-draft.png（A 卡片月曆草稿）排版。
-/// 由上到下：標題列（月份＋匯入）→ 薪水卡 → 早／晚／整膠囊 → 月曆卡 → 選到日期才出現的當日資訊列。
+/// 由上到下：標題列（月份＋匯入）→ 薪水卡 → 早／晚／整膠囊 → 月曆卡 → 下一個班（沒選日期）／當日資訊列（選了日期）。
 struct ScheduleTabView: View {
     @Bindable var vm: ShiftPayViewModel
 
     var body: some View {
         let comp = vm.currentMonthComputation
-        ScrollView {
-            VStack(alignment: .leading, spacing: AD.gap) {
-                headerRow
-                payCard(comp: comp)
-                stampChipRow
-                calendarCard
-                if !vm.selectedDateKey.isEmpty {
-                    selectedDayBar(comp: comp)
-                        .transition(.opacity.combined(with: .move(edge: .top)))
+        ScrollViewReader { proxy in
+            ScrollView {
+                VStack(alignment: .leading, spacing: AD.gap) {
+                    headerRow
+                    payCard(comp: comp)
+                    stampChipRow
+                    calendarCard
+                    // 月曆下面：選了日期＝當日資訊列；沒選＝下一個班（docs/design/shiftpay-next-shift.png）
+                    if vm.selectedDateKey.isEmpty {
+                        nextShiftCard
+                            .transition(.opacity)
+                    } else {
+                        selectedDayBar(comp: comp)
+                            .id(Self.dayBarId)
+                            .transition(.opacity.combined(with: .move(edge: .top)))
+                    }
                 }
+                .padding(.horizontal, AD.side)
+                .padding(.top, 8)
+                // 底部留分頁列高度；連續蓋章時再加上提示條高度，資訊列才捲得到完整露出
+                .padding(.bottom, vm.activeStampId == nil ? 110 : 170)
+                .animation(.spring(response: 0.25, dampingFraction: 0.9), value: vm.selectedDateKey.isEmpty)
             }
-            .padding(.horizontal, AD.side)
-            .padding(.top, 8)
-            .padding(.bottom, 110)
-            .animation(.spring(response: 0.25, dampingFraction: 0.9), value: vm.selectedDateKey.isEmpty)
+            .onChange(of: vm.selectedDateKey) { _, key in
+                scrollToDayBar(proxy, key: key)
+            }
+            .onAppear { scrollToDayBar(proxy, key: vm.selectedDateKey) }
         }
         .horizontalMonthSwipe(vm: vm)
+    }
+
+    static let dayBarId = "selected-day-bar"
+
+    /// 選了日期：把當日資訊列捲到看得見（連續蓋章時不捲，免得一直跳）。
+    private func scrollToDayBar(_ proxy: ScrollViewProxy, key: String) {
+        guard !key.isEmpty, vm.activeStampId == nil else { return }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.05) {
+            withAnimation(.easeOut(duration: 0.25)) {
+                proxy.scrollTo(Self.dayBarId, anchor: .bottom)
+            }
+        }
     }
 }
 
@@ -307,7 +331,7 @@ extension ScheduleTabView {
     }
 
     /// 細線顏色：早藍、晚橘、整綠；其他班別用班別本身的顏色；請假（不計薪）灰色。
-    private func lineColor(_ sh: ShiftRecord) -> Color {
+    func lineColor(_ sh: ShiftRecord) -> Color {
         if PayrollEngine.isUnpaidLeave(sh) { return AD.textMuted.opacity(0.6) }
         switch sh.shortLabel {
         case "早": return QuickShift.morning.draftColor

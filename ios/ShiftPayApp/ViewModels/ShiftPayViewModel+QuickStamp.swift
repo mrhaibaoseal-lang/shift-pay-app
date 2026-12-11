@@ -96,17 +96,19 @@ extension ShiftPayViewModel {
 
 #if DEBUG && targetEnvironment(simulator)
 // MARK: - 模擬器截圖用示範資料（只在 Debug＋模擬器，正式版 IPA 不含）
-// SHIFTPAY_DEMO=1：本月 5、9、12、16、20 號整天班，13 號晚班（跟草稿一樣），只放記憶體不存檔。
+// SHIFTPAY_DEMO=1（或 empty）：本月 5、9、12、16、20 號整天班，13 號晚班（跟草稿一樣），只放記憶體不存檔。
 // SHIFTPAY_SELECT=12：選取本月 12 號，讓當日資訊列出現。
 extension ShiftPayViewModel {
     func applySimulatorDemoIfRequested() {
         let env = ProcessInfo.processInfo.environment
-        guard env["SHIFTPAY_DEMO"] == "1" else { return }
+        guard let demo = env["SHIFTPAY_DEMO"], demo == "1" || demo == "empty" else { return }
         state.settings.reminders.prevDayEnabled = false  // 不跳通知權限視窗，截圖才乾淨
         let prefix = PayrollEngine.ymPrefix(year: viewYear, month: viewMonth) + "-"
         for k in state.shifts.keys where k.hasPrefix(prefix) { state.shifts.removeValue(forKey: k) }
-        let demo: [Int: QuickShift] = [5: .full, 9: .full, 12: .full, 13: .evening, 16: .full, 20: .full]
-        for (day, kind) in demo {
+        // SHIFTPAY_DEMO=empty：清掉所有班（看「接下來還沒排班」）
+        if demo == "empty" { state.shifts.removeAll() }
+        let sample: [Int: QuickShift] = demo == "empty" ? [:] : [5: .full, 9: .full, 12: .full, 13: .evening, 16: .full, 20: .full]
+        for (day, kind) in sample {
             let key = PayrollEngine.dateKey(year: viewYear, month: viewMonth, day: day)
             guard let st = quickStamp(kind, dateKey: key) else { continue }
             state.shifts[key] = ShiftRecord(name: st.name, color: st.color, start: st.start, end: st.end,
@@ -115,6 +117,13 @@ extension ShiftPayViewModel {
         }
         if let d = env["SHIFTPAY_SELECT"].flatMap(Int.init) {
             selectedDateKey = PayrollEngine.dateKey(year: viewYear, month: viewMonth, day: d)
+        }
+        // SHIFTPAY_MONTH_OFFSET=1：看下個月（「下一個班」仍顯示真正的下一班）
+        if let off = env["SHIFTPAY_MONTH_OFFSET"].flatMap(Int.init), off != 0 {
+            var m = viewMonth + off, y = viewYear
+            while m > 12 { m -= 12; y += 1 }
+            while m < 1 { m += 12; y -= 1 }
+            viewYear = y; viewMonth = m
         }
         // SHIFTPAY_EDIT=12：直接打開那天的編輯畫面
         if let d = env["SHIFTPAY_EDIT"].flatMap(Int.init) {
