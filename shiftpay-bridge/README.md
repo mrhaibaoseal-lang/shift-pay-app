@@ -24,6 +24,8 @@ Claude／Muse ──(MCP 自訂連接器)──▶ Worker /mcp/<token> ──▶
 
 安全規則：AI 送的班表一律要你在 App 按確認；同樣內容 10 分鐘內重送只收一次；日期限今天前後 400 天；同一天只能一個班；同一天原本記的加班會保留。
 
+**給 AI：** `shiftpay_write_shifts` 寫入成功後，回覆最後附上 [打開打工薪水帳](shiftpay://pending)，使用者點了會直接開到「AI 送來的班表」確認卡。這個連結只會打開畫面，不會寫入或確認任何東西（需要 App v3.1.1 以上）。
+
 ## 部署（第一次，約 5 分鐘）
 
 1. Cloudflare 後台 → **Workers & Pages** → **Create** → **Import a repository**。

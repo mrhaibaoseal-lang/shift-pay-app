@@ -1,5 +1,11 @@
 # HANDOFF — 打工薪水帳
 
+## 2026-12-11：深連結（v3.1.1，分支 claude/shiftpay-deeplink）
+- `shiftpay://pending`：先拉一次收件匣，再打開「AI 送來的班表」確認卡。只導航，不帶資料、不寫入、不確認、不刪除。
+- 其他網址或格式不對：停在原畫面，不閃退。正在匯入手寫班表時不會把那個畫面關掉，改跳提示。
+- `shiftpay-bridge/README.md` 寫了給 AI 的說明：寫入成功後在回覆最後附 `[打開打工薪水帳](shiftpay://pending)`。Worker 程式沒改。
+- 之前的狀態：v3.1.0 已上 Feather，Worker 已部署，Claude 已連上。推播／自動開 App 使用者決定之後再說。
+
 ## 目前進度（2026-12-10）
 
 分支 `claude/ai-bridge-shiftpay`（PR 等使用者同意後才合併）把 App 升到 **v3.1.0**，做了三件事：

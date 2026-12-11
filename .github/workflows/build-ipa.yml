@@ -171,8 +171,8 @@ jobs:
           gh release create latest-feather \
             ShiftPay-iOS27-Feather.ipa \
             ShiftPay-iOS27-WithWidget.ipa \
-            --title "打工薪水帳 V3.1.0 (iOS 27 原生版)" \
-            --notes "v3.1.0：可以連接 Claude／Muse，把 AI 整理好的班表送進來，你確認後才寫入。API 金鑰改成只存在這支手機的 Keychain，不再寫進共用空間和備份。"
+            --title "打工薪水帳 V3.1.1 (iOS 27 原生版)" \
+            --notes "v3.1.1：Claude／Muse 送完班表後附的「打開打工薪水帳」按鈕，點了直接開到 AI 班表確認卡（只打開畫面，不會自己寫入）。v3.1.0：可以連接 Claude／Muse，你確認後才寫入；API 金鑰只存在這支手機的 Keychain。"
 
       - name: Publish to private Feather source
         uses: mrhaibaoseal-lang/feather-source@main
