@@ -43,7 +43,11 @@ public final class ShiftPayViewModel {
         let cal = Calendar(identifier: .gregorian)
         self.viewYear = cal.component(.year, from: now)
         self.viewMonth = cal.component(.month, from: now)
-        self.selectedDateKey = Self.todayKey()
+        // 一開始不選日期：當日資訊列只在點了日期後出現
+        self.selectedDateKey = ""
+        #if DEBUG && targetEnvironment(simulator)
+        applySimulatorDemoIfRequested()
+        #endif
     }
 
     public var currentMonthComputation: PayrollEngine.MonthComputation {
@@ -97,13 +101,18 @@ public final class ShiftPayViewModel {
             viewYear = cal.component(.year, from: now)
             viewMonth = cal.component(.month, from: now)
         }
-        selectedDateKey = Self.todayKey()
+        selectedDateKey = ""
         HapticsManager.shared.lightTap()
-        showToast("已回到本月")
     }
 
     // MARK: - 蓋章與點擊日期邏輯
     public func handleCalendarDayTap(dateKey: String) {
+        // 沒拿章時，再點一次同一天＝取消選取（當日資訊列收起來）
+        if activeStampId == nil && selectedDateKey == dateKey {
+            selectedDateKey = ""
+            HapticsManager.shared.lightTap()
+            return
+        }
         selectedDateKey = dateKey
         if let stampId = activeStampId {
             if let kind = QuickShift.from(armedId: stampId) {

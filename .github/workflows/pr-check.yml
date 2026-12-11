@@ -69,3 +69,72 @@ jobs:
           grep -n "error:" build.log | head -n 60 || true
           tail -n 40 build.log
           exit $status
+
+  # 排班分頁實機畫面截圖（模擬器），拿來跟 docs/design/shiftpay-a-draft.png 對照。
+  # 用 Debug＋模擬器才有的示範資料（SHIFTPAY_DEMO），正式版 IPA 不含。
+  ui-screenshot:
+    runs-on: macos-15
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Select Xcode 26
+        run: |
+          XC=$(ls -d /Applications/Xcode_26*.app 2>/dev/null | sort -V | tail -n 1)
+          if [ -n "$XC" ]; then sudo xcode-select -s "$XC"; fi
+          xcodebuild -version
+
+      - name: XcodeGen
+        run: |
+          command -v xcodegen >/dev/null || brew install xcodegen
+          xcodegen generate
+
+      - name: 開模擬器（iPhone，約 390pt 寬）
+        run: |
+          xcrun simctl list devices available
+          UDID=$(xcrun simctl list devices available -j | python3 -c '
+          import json,sys
+          d=json.load(sys.stdin)["devices"]
+          names=["iPhone 17","iPhone 16","iPhone 17 Pro","iPhone 16 Pro","iPhone 15"]
+          devs=[x for k,v in d.items() if "iOS" in k for x in v]
+          for n in names:
+              for x in devs:
+                  if x["name"]==n: print(x["udid"]); sys.exit()
+          print([x for x in devs if x["name"].startswith("iPhone")][0]["udid"])')
+          echo "UDID=$UDID" >> "$GITHUB_ENV"
+          xcrun simctl boot "$UDID"
+          xcrun simctl bootstatus "$UDID" -b
+
+      - name: 編譯（模擬器、Debug）
+        run: |
+          xcodebuild build \
+            -project ShiftPay.xcodeproj \
+            -scheme ShiftPay \
+            -configuration Debug \
+            -destination "id=$UDID" \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO \
+            ASSETCATALOG_COMPILER_APPICON_NAME="" \
+            > sim.log 2>&1 && status=0 || status=$?
+          grep -n "error:" sim.log | head -n 60 || true
+          tail -n 20 sim.log
+          exit $status
+
+      - name: 截圖
+        run: |
+          APP=$(find build/Build/Products/Debug-iphonesimulator -maxdepth 1 -name "ShiftPay.app" | head -n 1)
+          xcrun simctl install "$UDID" "$APP"
+          xcrun simctl status_bar "$UDID" override --time "9:41" --batteryLevel 100 || true
+          mkdir -p shots
+          SIMCTL_CHILD_SHIFTPAY_DEMO=1 xcrun simctl launch "$UDID" com.mrhaibaoseal.shiftpay
+          sleep 12
+          xcrun simctl io "$UDID" screenshot shots/schedule.png
+          xcrun simctl terminate "$UDID" com.mrhaibaoseal.shiftpay
+          SIMCTL_CHILD_SHIFTPAY_DEMO=1 SIMCTL_CHILD_SHIFTPAY_SELECT=12 xcrun simctl launch "$UDID" com.mrhaibaoseal.shiftpay
+          sleep 8
+          xcrun simctl io "$UDID" screenshot shots/schedule-selected.png
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: schedule-screenshots
+          path: shots/

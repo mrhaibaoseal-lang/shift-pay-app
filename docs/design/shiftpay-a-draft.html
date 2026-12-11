@@ -1,0 +1,27 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><style>
+:root{--surface-2:#1c1c1e;--surface-1:#2c2c2e;--text-primary:#fff;--text-secondary:#aeaeb2;--text-muted:#8e8e93;--text-accent:#0a84ff;--text-warning:#ff9f0a;--text-success:#30d158;--border:rgba(255,255,255,.15)}
+html,body{margin:0;background:#000;font-family:-apple-system,"PingFang TC","Noto Sans CJK TC",sans-serif}
+body{padding:20px;width:350px;box-sizing:border-box}
+.ph{width:250px;border-radius:32px;border:0.5px solid var(--border);background:var(--surface-2);padding:16px 14px 10px;box-sizing:border-box;display:flex;flex-direction:column;gap:10px}
+.mu{color:var(--text-muted);font-size:11px}
+.se{color:var(--text-secondary);font-size:12px}
+.pr{color:var(--text-primary)}
+.cd{background:var(--surface-1);border-radius:16px;padding:12px}
+.bg{font-size:28px;font-weight:600;letter-spacing:-1px;font-variant-numeric:tabular-nums;color:var(--text-primary)}
+.g{display:grid;grid-template-columns:repeat(7,1fr);gap:3px;text-align:center}
+.tb{display:flex;justify-content:space-around;padding-top:7px;border-top:0.5px solid var(--border);font-size:10px;color:var(--text-muted)}
+.tb .on{color:var(--text-accent);font-weight:600}
+.chip{display:inline-flex;align-items:center;gap:5px;padding:5px 9px;border-radius:999px;background:var(--surface-1);font-size:11px;color:var(--text-primary)}
+.d{width:7px;height:7px;border-radius:50%;display:inline-block}
+</style></head><body>
+<div class="ph">
+<div style="display:flex;justify-content:space-between;align-items:center"><div class="pr" style="font-size:20px;font-weight:600">12 月</div><span class="chip" style="background:var(--text-accent);color:#fff">匯入</span></div>
+<div class="cd"><div class="se">本月累積 · 1 月發</div><div class="bg">$10,079</div><div class="mu" style="margin-top:4px">46.5 小時 · 6 天 · <span style="color:var(--text-success)">全勤</span></div></div>
+<div style="display:flex;gap:5px"><span class="chip"><span class="d" style="background:var(--text-accent)"></span>早</span><span class="chip"><span class="d" style="background:var(--text-warning)"></span>晚</span><span class="chip"><span class="d" style="background:var(--text-success)"></span>整</span></div>
+<div class="cd" style="padding:8px"><div class="g mu" style="margin-bottom:3px"><span>一</span><span>二</span><span>三</span><span>四</span><span>五</span><span>六</span><span>日</span></div><div class="g" id="ga"></div></div>
+<div class="tb"><span class="on">排班</span><span>帳單</span><span>鬧鐘</span><span>設定</span></div></div>
+<script>
+const S={5:'整',9:'整',12:'整',13:'晚',16:'整',20:'整'};
+const C={'整':'var(--text-success)','晚':'var(--text-warning)','早':'var(--text-accent)'};
+const g=document.getElementById('ga');let h='<div></div>';for(let d=1;d<=31;d++){const s=S[d];const today=d===11;h+=`<div style="height:30px;border-radius:8px;font-size:11px;padding-top:3px;color:var(--text-primary);${today?'outline:1.5px solid var(--text-accent);':''}">${d}${s?'<div style="height:3px;width:60%;margin:3px auto 0;border-radius:2px;background:'+C[s]+'"></div>':''}</div>`}g.innerHTML=h;
+</script></body></html>
