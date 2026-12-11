@@ -26,9 +26,13 @@ struct ScheduleTabView: View {
                 }
                 .padding(.horizontal, AD.side)
                 .padding(.top, 8)
-                // 底部留分頁列高度；連續蓋章時再加上提示條高度，資訊列才捲得到完整露出
-                .padding(.bottom, vm.activeStampId == nil ? 110 : 170)
+                .padding(.bottom, AD.gap)
                 .animation(.spring(response: 0.25, dampingFraction: 0.9), value: vm.selectedDateKey.isEmpty)
+            }
+            // 分頁列（連續蓋章時再加提示條）是浮在畫面上的：把它的高度告訴捲動區，
+            // 可見範圍才會停在分頁列上緣，捲到底時資訊列能完整露出。
+            .safeAreaInset(edge: .bottom, spacing: 0) {
+                Color.clear.frame(height: vm.activeStampId == nil ? 80 : 135)
             }
             .onChange(of: vm.selectedDateKey) { _, key in
                 scrollToDayBar(proxy, key: key)
