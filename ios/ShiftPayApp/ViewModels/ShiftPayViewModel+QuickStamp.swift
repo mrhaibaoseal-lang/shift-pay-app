@@ -86,11 +86,45 @@ extension ShiftPayViewModel {
         )
     }
 
-    /// 換月後，選取日如果不在這個月，就跳到這個月（本月選今天，其他月選 1 號）。
+    /// 換月後，選取日如果不在這個月，就取消選取（當日資訊列收起來）。
     func syncSelectionToViewMonth() {
         let prefix = PayrollEngine.ymPrefix(year: viewYear, month: viewMonth) + "-"
         if selectedDateKey.hasPrefix(prefix) { return }
-        let today = Self.todayKey()
-        selectedDateKey = today.hasPrefix(prefix) ? today : PayrollEngine.dateKey(year: viewYear, month: viewMonth, day: 1)
+        selectedDateKey = ""
     }
 }
+
+#if DEBUG && targetEnvironment(simulator)
+// MARK: - 模擬器截圖用示範資料（只在 Debug＋模擬器，正式版 IPA 不含）
+// SHIFTPAY_DEMO=1：本月 5、9、12、16、20 號整天班，13 號晚班（跟草稿一樣），只放記憶體不存檔。
+// SHIFTPAY_SELECT=12：選取本月 12 號，讓當日資訊列出現。
+extension ShiftPayViewModel {
+    func applySimulatorDemoIfRequested() {
+        let env = ProcessInfo.processInfo.environment
+        guard env["SHIFTPAY_DEMO"] == "1" else { return }
+        state.settings.reminders.prevDayEnabled = false  // 不跳通知權限視窗，截圖才乾淨
+        let prefix = PayrollEngine.ymPrefix(year: viewYear, month: viewMonth) + "-"
+        for k in state.shifts.keys where k.hasPrefix(prefix) { state.shifts.removeValue(forKey: k) }
+        let demo: [Int: QuickShift] = [5: .full, 9: .full, 12: .full, 13: .evening, 16: .full, 20: .full]
+        for (day, kind) in demo {
+            let key = PayrollEngine.dateKey(year: viewYear, month: viewMonth, day: day)
+            guard let st = quickStamp(kind, dateKey: key) else { continue }
+            state.shifts[key] = ShiftRecord(name: st.name, color: st.color, start: st.start, end: st.end,
+                                            breakMin: st.breakMin, stampId: st.id, otMin: 0,
+                                            status: .normal, leaveType: .late, note: "")
+        }
+        if let d = env["SHIFTPAY_SELECT"].flatMap(Int.init) {
+            selectedDateKey = PayrollEngine.dateKey(year: viewYear, month: viewMonth, day: d)
+        }
+        // SHIFTPAY_EDIT=12：直接打開那天的編輯畫面
+        if let d = env["SHIFTPAY_EDIT"].flatMap(Int.init) {
+            editingDateKey = PayrollEngine.dateKey(year: viewYear, month: viewMonth, day: d)
+        }
+        // SHIFTPAY_ARM=full：開連續蓋章並拿起「整」（看下方提示條）
+        if let kind = env["SHIFTPAY_ARM"].flatMap(QuickShift.init(rawValue:)) {
+            continuousStamp = true
+            activeStampId = kind.armedId
+        }
+    }
+}
+#endif

@@ -26,12 +26,15 @@ struct MainRootView: View {
                 }
 
             VStack(spacing: 0) {
-                topHeaderBar
-                    .padding(.horizontal, SP.pad)
-                    .padding(.top, 8)
-                    .padding(.bottom, 12)
+                // 排班分頁有自己的標題列（照 A 卡片月曆草稿），其他分頁不變
+                if vm.activeTab != .schedule {
+                    topHeaderBar
+                        .padding(.horizontal, SP.pad)
+                        .padding(.top, 8)
+                        .padding(.bottom, 12)
+                }
 
-                if vm.activeTab == .schedule || vm.activeTab == .bill {
+                if vm.activeTab == .bill {
                     sharedMonthSwitcher
                         .padding(.horizontal, SP.pad)
                         .padding(.bottom, 12)

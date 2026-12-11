@@ -9,16 +9,16 @@ extension DayEditorSheet {
 
         return VStack(alignment: .leading, spacing: 12) {
             HStack {
-                Text("表定時間與休息扣除").font(.sp(.body, .bold)).foregroundStyle(.white)
+                Text("表定時間與休息扣除").font(.ad(.body, .bold)).foregroundStyle(.white)
                 Spacer()
                 Text("正常工時 \(PayrollEngine.formatHours(nm))h · \(PayrollEngine.formatMoney(normalPay))")
-                    .font(.sp(.caption, .bold))
+                    .font(.ad(.caption, .bold))
                     .foregroundStyle(Color(hex: "#64D2FF"))
             }
 
             HStack(spacing: 10) {
                 VStack(alignment: .leading, spacing: 4) {
-                    Text("上班 (HH:MM)").font(.sp(.caption)).foregroundStyle(.white.opacity(0.5))
+                    Text("上班 (HH:MM)").font(.ad(.caption)).foregroundStyle(.white.opacity(0.5))
                     TextField("09:00", text: Binding(
                         get: { sh.start },
                         set: { val in
@@ -34,7 +34,7 @@ extension DayEditorSheet {
                     .monospacedDigit()
                 }
                 VStack(alignment: .leading, spacing: 4) {
-                    Text("下班 (HH:MM)").font(.sp(.caption)).foregroundStyle(.white.opacity(0.5))
+                    Text("下班 (HH:MM)").font(.ad(.caption)).foregroundStyle(.white.opacity(0.5))
                     TextField("17:00", text: Binding(
                         get: { sh.end },
                         set: { val in
@@ -60,10 +60,10 @@ extension DayEditorSheet {
                         vm.save()
                     } label: {
                         Text(PayrollEngine.formatBreakLabel(mins))
-                            .font(.sp(.caption, .semibold))
+                            .font(.ad(.caption, .semibold))
                             .frame(maxWidth: .infinity)
                             .padding(.vertical, 8)
-                            .background(sh.breakMin == mins ? Color(hex: "#0A84FF") : .white.opacity(0.08), in: RoundedRectangle(cornerRadius: SP.innerRadius))
+                            .background(sh.breakMin == mins ? AD.accent : .white.opacity(0.08), in: Capsule())
                             .foregroundStyle(.white)
                     }
                 }
@@ -73,9 +73,9 @@ extension DayEditorSheet {
                 TextField("自訂休息分鐘 (如 45)", text: $customBreakInput)
                     .keyboardType(.numberPad)
                     .submitLabel(.done)
-                    .font(.sp(.caption))
+                    .font(.ad(.caption))
                     .padding(9)
-                    .background(.white.opacity(0.08), in: RoundedRectangle(cornerRadius: SP.innerRadius))
+                    .background(.white.opacity(0.08), in: Capsule())
                 Button("套用並設為常駐") {
                     KeyboardDismissManager.dismiss()
                     if let val = Int(customBreakInput.trimmingCharacters(in: .whitespacesAndNewlines)), val > 0 {
@@ -86,15 +86,15 @@ extension DayEditorSheet {
                         HapticsManager.shared.lightTap()
                     }
                 }
-                .font(.sp(.caption, .bold))
+                .font(.ad(.caption, .bold))
                 .padding(.horizontal, 12)
                 .padding(.vertical, 9)
-                .background(Color.blue.opacity(0.25), in: RoundedRectangle(cornerRadius: SP.innerRadius))
+                .background(AD.accent.opacity(0.25), in: Capsule())
                 .foregroundStyle(Color(hex: "#64D2FF"))
             }
         }
-        .padding(16)
-        .background(.white.opacity(0.05), in: RoundedRectangle(cornerRadius: SP.cardRadius))
+        .padding(AD.cardPad)
+        .background(AD.surface1, in: RoundedRectangle(cornerRadius: AD.cardRadius, style: .continuous))
     }
 
     func overtimeSection(sh: ShiftRecord) -> some View {
@@ -104,11 +104,11 @@ extension DayEditorSheet {
         return VStack(alignment: .leading, spacing: 10) {
             HStack {
                 Label("當日分鐘級加班紀錄", systemImage: "bolt.fill")
-                    .font(.sp(.body, .bold))
+                    .font(.ad(.body, .bold))
                     .foregroundStyle(Color(hex: "#FFD60A"))
                 Spacer()
                 Text("加班費 +\(PayrollEngine.formatMoneySmart(otRaw))")
-                    .font(.sp(.body, .bold))
+                    .font(.ad(.body, .bold))
                     .monospacedDigit()
                     .foregroundStyle(Color(hex: "#FFD60A"))
             }
@@ -122,10 +122,10 @@ extension DayEditorSheet {
                         vm.save()
                     } label: {
                         Text("+\(addMin)分")
-                            .font(.sp(.caption, .bold))
+                            .font(.ad(.caption, .bold))
                             .frame(maxWidth: .infinity)
                             .padding(.vertical, 9)
-                            .background(Color.orange.opacity(0.2), in: RoundedRectangle(cornerRadius: SP.innerRadius))
+                            .background(AD.warning.opacity(0.2), in: Capsule())
                             .foregroundStyle(Color(hex: "#FFD60A"))
                     }
                 }
@@ -136,17 +136,17 @@ extension DayEditorSheet {
                     vm.save()
                 } label: {
                     Text("歸零")
-                        .font(.sp(.caption, .semibold))
+                        .font(.ad(.caption, .semibold))
                         .padding(.horizontal, 10)
                         .padding(.vertical, 9)
-                        .background(.white.opacity(0.08), in: RoundedRectangle(cornerRadius: SP.innerRadius))
+                        .background(.white.opacity(0.08), in: Capsule())
                         .foregroundStyle(.white.opacity(0.75))
                 }
             }
 
             HStack(spacing: 8) {
                 Text("直接輸入加班")
-                    .font(.sp(.caption, .semibold))
+                    .font(.ad(.caption, .semibold))
                     .foregroundStyle(.white.opacity(0.7))
                 TextField("0", value: Binding(
                     get: { sh.otMin },
@@ -157,14 +157,14 @@ extension DayEditorSheet {
                 ), format: .number)
                 .keyboardType(.numberPad)
                 .submitLabel(.done)
-                .font(.sp(.body, .bold, mono: true))
+                .font(.ad(.body, .bold, mono: true))
                 .multilineTextAlignment(.center)
                 .padding(.vertical, 7)
                 .padding(.horizontal, 10)
                 .frame(width: 78)
-                .background(.white.opacity(0.1), in: RoundedRectangle(cornerRadius: SP.innerRadius))
+                .background(.white.opacity(0.1), in: Capsule())
                 Text("分鐘")
-                    .font(.sp(.caption))
+                    .font(.ad(.caption))
                     .foregroundStyle(.white.opacity(0.6))
                 Spacer()
                 Stepper(
@@ -183,8 +183,7 @@ extension DayEditorSheet {
                 .labelsHidden()
             }
         }
-        .padding(16)
-        .background(Color.orange.opacity(0.08), in: RoundedRectangle(cornerRadius: SP.cardRadius))
-        .overlay(RoundedRectangle(cornerRadius: SP.cardRadius).stroke(Color.orange.opacity(0.25), lineWidth: 1))
+        .padding(AD.cardPad)
+        .background(AD.surface1, in: RoundedRectangle(cornerRadius: AD.cardRadius, style: .continuous))
     }
 }
