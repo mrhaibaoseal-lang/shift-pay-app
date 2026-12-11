@@ -29,11 +29,11 @@ struct PhotoImportSheet: View {
                     }
                     if !statusText.isEmpty {
                         Text(statusText)
-                            .font(.system(size: 12, weight: .medium))
+                            .font(.sp(.caption, .medium))
                             .foregroundStyle(Color(hex: "#64D2FF"))
                             .padding(12)
                             .frame(maxWidth: .infinity, alignment: .leading)
-                            .background(Color.blue.opacity(0.12), in: RoundedRectangle(cornerRadius: 12))
+                            .background(Color.blue.opacity(0.12), in: RoundedRectangle(cornerRadius: SP.innerRadius))
                     }
                     if !extractedRows.isEmpty {
                         verificationSection
@@ -47,7 +47,7 @@ struct PhotoImportSheet: View {
                     .ignoresSafeArea()
                     .onTapGesture { KeyboardDismissManager.dismiss() }
             )
-            .navigationTitle("📸 多圖 AI 智慧辨識班表")
+            .navigationTitle("多圖 AI 智慧辨識班表")
             .navigationBarTitleDisplayMode(.inline)
             .onAppear {
                 targetYear = vm.viewYear
@@ -69,11 +69,11 @@ struct PhotoImportSheet: View {
         VStack(alignment: .leading, spacing: 10) {
             HStack {
                 Text("鎖定姓名：\(vm.state.settings.myName)")
-                    .font(.system(size: 13, weight: .bold))
+                    .font(.sp(.body, .bold))
                     .foregroundStyle(.white)
                 Spacer()
                 Text(vm.state.settings.aiProvider.shortBadge)
-                    .font(.system(size: 11, weight: .bold))
+                    .font(.sp(.caption, .bold))
                     .padding(.horizontal, 8)
                     .padding(.vertical, 3)
                     .background(Color.purple.opacity(0.25), in: Capsule())
@@ -82,18 +82,18 @@ struct PhotoImportSheet: View {
 
             HStack(spacing: 10) {
                 Stepper("年份：\(String(targetYear))", value: $targetYear, in: 2024...2030)
-                    .font(.system(size: 13, weight: .semibold))
+                    .font(.sp(.body, .semibold))
                 Stepper("月份：\(targetMonth)月", value: $targetMonth, in: 1...12)
-                    .font(.system(size: 13, weight: .semibold))
+                    .font(.sp(.body, .semibold))
             }
 
             Picker("匯入方式", selection: $showManualTab) {
-                Text("📸 多張照片 AI 辨識").tag(false)
-                Text("📋 複製 Prompt / 貼上 JSON").tag(true)
+                Text("多張照片 AI 辨識").tag(false)
+                Text("複製 Prompt / 貼上 JSON").tag(true)
             }
             .pickerStyle(.segmented)
         }
-        .padding(14)
-        .background(.white.opacity(0.05), in: RoundedRectangle(cornerRadius: 18))
+        .padding(16)
+        .background(.white.opacity(0.05), in: RoundedRectangle(cornerRadius: SP.cardRadius))
     }
 }

@@ -14,7 +14,7 @@ extension StampManagerSheet {
                                 .overlay {
                                     if color == cHex {
                                         Image(systemName: "checkmark")
-                                            .font(.system(size: 13, weight: .bold))
+                                            .font(.sp(.body, .bold))
                                             .foregroundStyle(.white)
                                     }
                                 }
@@ -28,16 +28,16 @@ extension StampManagerSheet {
                     Button("取消") { resetForm() }
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, 12)
-                        .background(.white.opacity(0.1), in: RoundedRectangle(cornerRadius: 12))
+                        .background(.white.opacity(0.1), in: RoundedRectangle(cornerRadius: SP.innerRadius))
                         .foregroundStyle(.white)
                 }
                 Button(editingId == nil ? "新增班別" : "儲存修改") {
                     saveStamp()
                 }
-                .font(.system(size: 14, weight: .bold))
+                .font(.sp(.body, .bold))
                 .frame(maxWidth: .infinity)
                 .padding(.vertical, 12)
-                .background(Color(hex: "#0A84FF"), in: RoundedRectangle(cornerRadius: 12))
+                .background(Color(hex: "#0A84FF"), in: RoundedRectangle(cornerRadius: SP.innerRadius))
                 .foregroundStyle(.white)
             }
         }
@@ -46,16 +46,16 @@ extension StampManagerSheet {
     var existingStampsList: some View {
         VStack(alignment: .leading, spacing: 8) {
             Text("已建立的班別印章")
-                .font(.system(size: 13, weight: .semibold))
+                .font(.sp(.body, .semibold))
                 .foregroundStyle(.white.opacity(0.55))
 
             ForEach(vm.state.stamps) { st in
                 HStack(spacing: 12) {
                     Circle().fill(Color(hex: st.color)).frame(width: 14, height: 14)
                     VStack(alignment: .leading, spacing: 2) {
-                        Text(st.name).font(.system(size: 14, weight: .bold)).foregroundStyle(.white)
+                        Text(st.name).font(.sp(.body, .bold)).foregroundStyle(.white)
                         Text("\(st.start)-\(st.end) · \(st.breakMin > 0 ? "扣休 \(PayrollEngine.formatHours(st.breakMin))h" : "不扣休息") · 工時 \(PayrollEngine.formatHours(PayrollEngine.stampWorkMinutes(st)))h")
-                            .font(.system(size: 11))
+                            .font(.sp(.caption))
                             .foregroundStyle(.white.opacity(0.5))
                     }
                     Spacer()
@@ -73,7 +73,7 @@ extension StampManagerSheet {
                     }
                 }
                 .padding(12)
-                .background(.white.opacity(0.05), in: RoundedRectangle(cornerRadius: 14))
+                .background(.white.opacity(0.05), in: RoundedRectangle(cornerRadius: SP.innerRadius))
             }
         }
     }
@@ -93,10 +93,10 @@ extension StampManagerSheet {
         }
         if let eid = editingId, let idx = vm.state.stamps.firstIndex(where: { $0.id == eid }) {
             vm.state.stamps[idx] = ShiftStamp(id: eid, name: cleanName, start: start, end: end, breakMin: breakMin, color: color)
-            vm.showToast("✅ 已更新班別", style: .success)
+            vm.showToast("已更新班別", style: .success)
         } else {
             vm.state.stamps.append(ShiftStamp(name: cleanName, start: start, end: end, breakMin: breakMin, color: color))
-            vm.showToast("✅ 已新增班別", style: .success)
+            vm.showToast("已新增班別", style: .success)
         }
         vm.save()
         resetForm()

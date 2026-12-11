@@ -27,7 +27,7 @@ struct StampManagerSheet: View {
                     .ignoresSafeArea()
                     .onTapGesture { KeyboardDismissManager.dismiss() }
             )
-            .navigationTitle("🏷️ 管理常用班別印章")
+            .navigationTitle("管理常用班別印章")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
@@ -45,22 +45,22 @@ struct StampManagerSheet: View {
         let breakOpts = PayrollEngine.allBreakOptions(customBreaks: vm.state.settings.customBreaks, currentValue: breakMin)
 
         return VStack(alignment: .leading, spacing: 12) {
-            Text(editingId == nil ? "➕ 新增常用班別" : "✏️ 編輯班別")
-                .font(.system(size: 15, weight: .bold))
+            Text(editingId == nil ? "新增常用班別" : "✏編輯班別")
+                .font(.sp(.body, .bold))
                 .foregroundStyle(.white)
 
             TextField("班別名稱（例如：早班、晚班、打烊班）", text: $name)
                 .submitLabel(.done)
                 .padding(11)
-                .background(.white.opacity(0.08), in: RoundedRectangle(cornerRadius: 12))
+                .background(.white.opacity(0.08), in: RoundedRectangle(cornerRadius: SP.innerRadius))
 
             HStack(spacing: 10) {
                 VStack(alignment: .leading, spacing: 4) {
-                    Text("上班時間").font(.system(size: 11)).foregroundStyle(.white.opacity(0.5))
+                    Text("上班時間").font(.sp(.caption)).foregroundStyle(.white.opacity(0.5))
                     TextField("09:00", text: $start)
                         .submitLabel(.done)
                         .padding(10)
-                        .background(.white.opacity(0.08), in: RoundedRectangle(cornerRadius: 10))
+                        .background(.white.opacity(0.08), in: RoundedRectangle(cornerRadius: SP.innerRadius))
                         .monospacedDigit()
                         .onChange(of: start) { _, val in
                             let f = PayrollEngine.autoFormatTimeInput(val)
@@ -68,11 +68,11 @@ struct StampManagerSheet: View {
                         }
                 }
                 VStack(alignment: .leading, spacing: 4) {
-                    Text("下班時間").font(.system(size: 11)).foregroundStyle(.white.opacity(0.5))
+                    Text("下班時間").font(.sp(.caption)).foregroundStyle(.white.opacity(0.5))
                     TextField("17:00", text: $end)
                         .submitLabel(.done)
                         .padding(10)
-                        .background(.white.opacity(0.08), in: RoundedRectangle(cornerRadius: 10))
+                        .background(.white.opacity(0.08), in: RoundedRectangle(cornerRadius: SP.innerRadius))
                         .monospacedDigit()
                         .onChange(of: end) { _, val in
                             let f = PayrollEngine.autoFormatTimeInput(val)
@@ -88,10 +88,10 @@ struct StampManagerSheet: View {
                         breakMin = mins
                     } label: {
                         Text(PayrollEngine.formatBreakLabel(mins))
-                            .font(.system(size: 12, weight: .semibold))
+                            .font(.sp(.caption, .semibold))
                             .frame(maxWidth: .infinity)
                             .padding(.vertical, 8)
-                            .background(breakMin == mins ? Color(hex: "#0A84FF") : .white.opacity(0.08), in: RoundedRectangle(cornerRadius: 10))
+                            .background(breakMin == mins ? Color(hex: "#0A84FF") : .white.opacity(0.08), in: RoundedRectangle(cornerRadius: SP.innerRadius))
                             .foregroundStyle(.white)
                     }
                 }
@@ -102,26 +102,26 @@ struct StampManagerSheet: View {
                     .keyboardType(.numberPad)
                     .submitLabel(.done)
                     .padding(9)
-                    .background(.white.opacity(0.08), in: RoundedRectangle(cornerRadius: 10))
+                    .background(.white.opacity(0.08), in: RoundedRectangle(cornerRadius: SP.innerRadius))
                 Button("新增常駐按鈕") {
                     KeyboardDismissManager.dismiss()
                     if let val = Int(customBreakInput.trimmingCharacters(in: .whitespacesAndNewlines)), val > 0 {
                         vm.addCustomBreakMinutes(val)
                         breakMin = val
                         customBreakInput = ""
-                        vm.showToast("✅ 已新增 \(PayrollEngine.formatBreakLabel(val)) 常駐按鈕", style: .success)
+                        vm.showToast("已新增 \(PayrollEngine.formatBreakLabel(val)) 常駐按鈕", style: .success)
                     }
                 }
-                .font(.system(size: 12, weight: .bold))
+                .font(.sp(.caption, .bold))
                 .padding(.horizontal, 12)
                 .padding(.vertical, 10)
-                .background(Color.blue.opacity(0.25), in: RoundedRectangle(cornerRadius: 10))
+                .background(Color.blue.opacity(0.25), in: RoundedRectangle(cornerRadius: SP.innerRadius))
                 .foregroundStyle(Color(hex: "#64D2FF"))
             }
 
             colorAndActionRow
         }
-        .padding(14)
-        .background(.white.opacity(0.05), in: RoundedRectangle(cornerRadius: 18))
+        .padding(16)
+        .background(.white.opacity(0.05), in: RoundedRectangle(cornerRadius: SP.cardRadius))
     }
 }

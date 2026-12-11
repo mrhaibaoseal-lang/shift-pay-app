@@ -1,5 +1,6 @@
 import SwiftUI
 
+/// 帳單分頁：頂部大數字＝本月預估薪資，下面工時、班數、獎金摘要卡，再下面每班明細。
 struct BillTabView: View {
     @Bindable var vm: ShiftPayViewModel
 
@@ -8,11 +9,13 @@ struct BillTabView: View {
         let s = vm.state.settings
 
         ScrollView {
-            VStack(spacing: 14) {
-                summaryHeroCard(comp: comp, settings: s)
+            VStack(alignment: .leading, spacing: SP.gap) {
+                heroBlock(comp: comp, settings: s)
+                summaryCards(comp: comp)
+                actionButtons(comp: comp, settings: s)
                 dailyDetailCard(comp: comp)
             }
-            .padding(.horizontal, 16)
+            .padding(.horizontal, SP.pad)
             .padding(.bottom, 110)
         }
         .horizontalMonthSwipe(vm: vm)
@@ -23,98 +26,93 @@ struct BillTabView: View {
         }
     }
 
-    private func summaryHeroCard(comp: PayrollEngine.MonthComputation, settings: PayrollSettings) -> some View {
-        VStack(alignment: .leading, spacing: 14) {
-            HStack {
-                VStack(alignment: .leading, spacing: 4) {
-                    Text("\(vm.viewMonth) 月薪資總額拆解")
-                        .font(.system(size: 12, weight: .semibold))
-                        .foregroundStyle(.white.opacity(0.6))
-                    Text(PayrollEngine.formatMoney(comp.total))
-                        .font(.system(size: 36, weight: .heavy))
-                        .monospacedDigit()
-                        .foregroundStyle(.white)
-                    Text("時薪 $\(Int(settings.hourlyWage)) · 加班 ×\(String(format: "%g", settings.otMultiplier)) · \(settings.roundingMode.title) · 已排 \(comp.days.count) 天")
-                        .font(.system(size: 11))
-                        .foregroundStyle(.white.opacity(0.45))
-                }
-                Spacer()
-            }
-
-            HStack(spacing: 8) {
-                breakdownMiniCard(
-                    title: "基本工時薪資",
-                    icon: "clock.fill",
-                    iconColor: Color(hex: "#0A84FF"),
-                    amount: PayrollEngine.formatMoney(comp.normalPay),
-                    sub: "共 \(PayrollEngine.formatHours(comp.normalMinTotal)) 小時"
-                )
-                breakdownMiniCard(
-                    title: "分鐘級加班費",
-                    icon: "bolt.fill",
-                    iconColor: Color(hex: "#FFD60A"),
-                    amount: PayrollEngine.formatMoney(comp.otPay),
-                    sub: "累計 \(comp.otMinTotal) 分鐘"
-                )
-                breakdownMiniCard(
-                    title: "全勤獎金",
-                    icon: "medal.fill",
-                    iconColor: comp.bonusOk ? Color(hex: "#30D158") : Color(hex: "#FF453A"),
-                    amount: PayrollEngine.formatMoney(comp.bonus),
-                    sub: !comp.hasShift ? "尚未排班" : (comp.bonusOk ? "全勤達成" : "請假/遲到 \(comp.leaveCount)天")
-                )
-            }
-
-            HStack(spacing: 10) {
-                Button {
-                    HapticsManager.shared.lightTap()
-                    vm.showStatementPreviewSheet = true
-                } label: {
-                    Label("月底對帳單長圖 / 分享", systemImage: "photo.badge.arrow.down.fill")
-                        .font(.system(size: 13, weight: .bold))
-                        .frame(maxWidth: .infinity)
-                        .padding(.vertical, 12)
-                        .background(.white, in: RoundedRectangle(cornerRadius: 14))
-                        .foregroundStyle(.black)
-                }
-
-                Button {
-                    UIPasteboard.general.string = buildStatementPlainText(comp: comp, settings: settings)
-                    HapticsManager.shared.success()
-                    vm.showToast("✅ 已複製文字版對帳單，可直接貼到 LINE！", style: .success)
-                } label: {
-                    Label("複製文字明細", systemImage: "doc.on.doc.fill")
-                        .font(.system(size: 13, weight: .bold))
-                        .padding(.horizontal, 14)
-                        .padding(.vertical, 12)
-                        .background(.white.opacity(0.12), in: RoundedRectangle(cornerRadius: 14))
-                        .foregroundStyle(.white)
-                }
-            }
-        }
-        .padding(16)
-        .background(Color(hex: "#1C1C1E"), in: RoundedRectangle(cornerRadius: 22, style: .continuous))
-    }
-
-    private func breakdownMiniCard(title: String, icon: String, iconColor: Color, amount: String, sub: String) -> some View {
+    // MARK: 頂部大數字
+    private func heroBlock(comp: PayrollEngine.MonthComputation, settings: PayrollSettings) -> some View {
         VStack(alignment: .leading, spacing: 4) {
-            HStack(spacing: 4) {
-                Image(systemName: icon).font(.system(size: 10)).foregroundStyle(iconColor)
-                Text(title).font(.system(size: 10, weight: .medium)).foregroundStyle(.white.opacity(0.55)).lineLimit(1)
-            }
-            Text(amount)
-                .font(.system(size: 16, weight: .heavy))
+            Text("\(vm.viewMonth) 月預估薪資")
+                .font(.sp(.body, .medium))
+                .foregroundStyle(SP.sub)
+            Text(PayrollEngine.formatMoney(comp.total))
+                .font(.sp(.hero, .bold))
                 .monospacedDigit()
                 .foregroundStyle(.white)
-                .minimumScaleFactor(0.75)
-                .lineLimit(1)
-            Text(sub)
-                .font(.system(size: 10))
-                .foregroundStyle(.white.opacity(0.45))
-                .lineLimit(1)
+                .contentTransition(.numericText())
+            Text("\(comp.paydayHint.removingEmoji)　時薪 $\(Int(settings.hourlyWage))")
+                .font(.sp(.caption))
+                .foregroundStyle(SP.faint)
         }
-        .padding(10)
+        .padding(.horizontal, 4)
+        .padding(.top, 4)
+    }
+
+    // MARK: 摘要卡：工時、班數、獎金
+    private func summaryCards(comp: PayrollEngine.MonthComputation) -> some View {
+        let otText = comp.otMinTotal > 0 ? "含加班 \(comp.otMinTotal) 分" : "沒有加班"
+        let shiftSub = comp.leaveCount > 0 ? "請假／遲到 \(comp.leaveCount) 天" : "本月已排"
+        let bonusSub = !comp.hasShift ? "尚未排班" : (comp.bonusOk ? "全勤達成" : "已扣全勤")
+        let bonusTint: Color = !comp.hasShift ? SP.sub : (comp.bonusOk ? SP.green : SP.red)
+
+        return HStack(spacing: 12) {
+            summaryCard(symbol: "clock.fill", tint: SP.accent, title: "工時",
+                        value: "\(PayrollEngine.formatHours(comp.normalMinTotal)) 小時", sub: otText)
+            summaryCard(symbol: "calendar", tint: SP.orange, title: "班數",
+                        value: "\(comp.rows.count) 班", sub: shiftSub)
+            summaryCard(symbol: "medal.fill", tint: bonusTint, title: "獎金",
+                        value: PayrollEngine.formatMoney(comp.bonus), sub: bonusSub)
+        }
+    }
+
+    private func summaryCard(symbol: String, tint: Color, title: String, value: String, sub: String) -> some View {
+        VStack(alignment: .leading, spacing: 6) {
+            HStack(spacing: 4) {
+                Image(systemName: symbol).foregroundStyle(tint)
+                Text(title).foregroundStyle(SP.sub)
+            }
+            .font(.sp(.caption, .semibold))
+            Text(value)
+                .font(.sp(.title, .semibold))
+                .monospacedDigit()
+                .foregroundStyle(.white)
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
+            Text(sub)
+                .font(.sp(.caption))
+                .foregroundStyle(SP.faint)
+                .lineLimit(1)
+                .minimumScaleFactor(0.8)
+        }
+        .padding(12)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(.white.opacity(0.05), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+        .background(SP.card, in: RoundedRectangle(cornerRadius: SP.cardRadius, style: .continuous))
+    }
+
+    // MARK: 對帳單
+    private func actionButtons(comp: PayrollEngine.MonthComputation, settings: PayrollSettings) -> some View {
+        HStack(spacing: 12) {
+            Button {
+                HapticsManager.shared.lightTap()
+                vm.showStatementPreviewSheet = true
+            } label: {
+                Label("對帳單長圖", systemImage: "photo.badge.arrow.down.fill")
+                    .font(.sp(.body, .semibold))
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 12)
+                    .background(SP.accent, in: RoundedRectangle(cornerRadius: SP.innerRadius, style: .continuous))
+                    .foregroundStyle(.white)
+            }
+
+            Button {
+                UIPasteboard.general.string = buildStatementPlainText(comp: comp, settings: settings)
+                HapticsManager.shared.success()
+                vm.showToast("已複製文字版對帳單，可以直接貼到 LINE", style: .success)
+            } label: {
+                Label("複製明細", systemImage: "doc.on.doc.fill")
+                    .font(.sp(.body, .semibold))
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 12)
+                    .background(SP.field, in: RoundedRectangle(cornerRadius: SP.innerRadius, style: .continuous))
+                    .foregroundStyle(.white)
+            }
+        }
     }
 }

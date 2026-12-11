@@ -58,7 +58,7 @@ struct DayEditorSheet: View {
     private var quickStampPickerSection: some View {
         VStack(alignment: .leading, spacing: 8) {
             Text("套用常用班別")
-                .font(.system(size: 12, weight: .semibold))
+                .font(.sp(.caption, .semibold))
                 .foregroundStyle(.white.opacity(0.5))
 
             ScrollView(.horizontal, showsIndicators: false) {
@@ -71,7 +71,7 @@ struct DayEditorSheet: View {
                             HStack(spacing: 6) {
                                 Circle().fill(Color(hex: st.color)).frame(width: 8, height: 8)
                                 Text("\(st.name) \(st.start)-\(st.end)")
-                                    .font(.system(size: 13, weight: .semibold))
+                                    .font(.sp(.body, .semibold))
                             }
                             .padding(.horizontal, 12)
                             .padding(.vertical, 8)
@@ -87,26 +87,26 @@ struct DayEditorSheet: View {
     private var emptyShiftPlaceholder: some View {
         VStack(spacing: 12) {
             Image(systemName: "calendar.badge.plus")
-                .font(.system(size: 36))
+                .font(.sp(.hero))
                 .foregroundStyle(.white.opacity(0.3))
             Text("這天尚未排班，請點擊上方任一班別套用，或直接建立自訂班表")
-                .font(.system(size: 13))
+                .font(.sp(.body))
                 .foregroundStyle(.white.opacity(0.55))
                 .multilineTextAlignment(.center)
             Button {
                 vm.state.shifts[dateKey] = ShiftRecord(name: "自訂班", color: "#0A84FF", start: "09:00", end: "17:00")
                 vm.save()
             } label: {
-                Text("➕ 建立自訂時間班表")
-                    .font(.system(size: 14, weight: .bold))
+                Text("建立自訂時間班表")
+                    .font(.sp(.body, .bold))
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, 12)
-                    .background(Color(hex: "#0A84FF"), in: RoundedRectangle(cornerRadius: 14))
+                    .background(Color(hex: "#0A84FF"), in: RoundedRectangle(cornerRadius: SP.innerRadius))
                     .foregroundStyle(.white)
             }
         }
         .padding(24)
         .frame(maxWidth: .infinity)
-        .background(.white.opacity(0.05), in: RoundedRectangle(cornerRadius: 18))
+        .background(.white.opacity(0.05), in: RoundedRectangle(cornerRadius: SP.cardRadius))
     }
 }

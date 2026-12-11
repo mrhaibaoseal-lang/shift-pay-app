@@ -6,11 +6,11 @@ extension PhotoImportSheet {
     var verificationSection: some View {
         VStack(alignment: .leading, spacing: 12) {
             Text("核對辨識結果（共 \(extractedRows.count) 筆）")
-                .font(.system(size: 14, weight: .bold))
+                .font(.sp(.body, .bold))
 
             Picker("寫入模式", selection: $writeModeAppend) {
-                Text("➕ 合併追加（預設，保留加班）").tag(true)
-                Text("🔄 整月覆蓋").tag(false)
+                Text("合併追加（預設，保留加班）").tag(true)
+                Text("整月覆蓋").tag(false)
             }
             .pickerStyle(.segmented)
 
@@ -22,20 +22,20 @@ extension PhotoImportSheet {
                     }
                     TextField("日期", text: $row.date)
                         .submitLabel(.done)
-                        .font(.system(size: 12, weight: .bold, design: .monospaced))
+                        .font(.sp(.caption, .bold, mono: true))
                         .frame(width: 92)
                     TextField("上班", text: $row.startTime)
                         .submitLabel(.done)
-                        .font(.system(size: 12, design: .monospaced))
+                        .font(.sp(.caption, .regular, mono: true))
                         .frame(width: 52)
                     Text("-")
                     TextField("下班", text: $row.endTime)
                         .submitLabel(.done)
-                        .font(.system(size: 12, design: .monospaced))
+                        .font(.sp(.caption, .regular, mono: true))
                         .frame(width: 52)
                     if row.breakMin > 0 {
                         Text("休\(row.breakMin / 60)h")
-                            .font(.system(size: 10, weight: .bold))
+                            .font(.sp(.caption, .bold))
                             .padding(.horizontal, 5)
                             .padding(.vertical, 2)
                             .background(Color.orange.opacity(0.22), in: Capsule())
@@ -43,27 +43,27 @@ extension PhotoImportSheet {
                     }
                     Spacer()
                     Text(row.shiftLabel.isEmpty ? row.note : "\(row.shiftLabel)・\(row.note)")
-                        .font(.system(size: 10))
+                        .font(.sp(.caption))
                         .foregroundStyle(row.needsReview ? Color(hex: "#FFD60A") : .white.opacity(0.6))
                         .lineLimit(1)
                 }
                 .padding(8)
-                .background(.white.opacity(0.05), in: RoundedRectangle(cornerRadius: 10))
+                .background(.white.opacity(0.05), in: RoundedRectangle(cornerRadius: SP.innerRadius))
             }
 
             Button {
                 confirmWriteImportedRows()
             } label: {
-                Text("✅ 確認寫入勾選的 \(extractedRows.filter(\.checked).count) 天班表")
-                    .font(.system(size: 15, weight: .heavy))
+                Text("確認寫入勾選的 \(extractedRows.filter(\.checked).count) 天班表")
+                    .font(.sp(.body, .bold))
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, 14)
-                    .background(Color(hex: "#30D158"), in: RoundedRectangle(cornerRadius: 16))
+                    .background(Color(hex: "#30D158"), in: RoundedRectangle(cornerRadius: SP.innerRadius))
                     .foregroundStyle(.black)
             }
         }
-        .padding(14)
-        .background(.white.opacity(0.05), in: RoundedRectangle(cornerRadius: 18))
+        .padding(16)
+        .background(.white.opacity(0.05), in: RoundedRectangle(cornerRadius: SP.cardRadius))
     }
 
     func loadPickedImages(from items: [PhotosPickerItem]) async {
@@ -91,10 +91,10 @@ extension PhotoImportSheet {
                 onStageChanged: { msg in statusText = msg }
             )
             extractedRows = rows
-            statusText = "✅ 跨頁辨識完成！從 \(pickedImages.count) 張照片合併出 \(rows.count) 筆排班。"
+            statusText = "跨頁辨識完成！從 \(pickedImages.count) 張照片合併出 \(rows.count) 筆排班。"
             HapticsManager.shared.success()
         } catch {
-            statusText = "❌ 辨識失敗：\(error.localizedDescription)"
+            statusText = "辨識失敗：\(error.localizedDescription)"
             HapticsManager.shared.warning()
         }
     }
@@ -114,7 +114,7 @@ extension PhotoImportSheet {
         vm.viewMonth = targetMonth
         vm.save()
         HapticsManager.shared.success()
-        vm.showToast("🎉 已透過「\(writeModeAppend ? "合併追加" : "整月覆蓋")」寫入 \(picked.count) 天班表！", style: .success)
+        vm.showToast("已透過「\(writeModeAppend ? "合併追加" : "整月覆蓋")」寫入 \(picked.count) 天班表！", style: .success)
         dismiss()
     }
 }
