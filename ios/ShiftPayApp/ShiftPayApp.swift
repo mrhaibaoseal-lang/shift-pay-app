@@ -84,6 +84,9 @@ struct MainRootView: View {
                 Task { await AIBridgeSync.shared.sync(state: vm.state) }
             }
         }
+        .onOpenURL { url in
+            handleDeepLink(url)
+        }
         .sheet(isPresented: $vm.showPhotoImportSheet) {
             PhotoImportSheet(vm: vm)
                 .presentationDetents([.large])
@@ -104,6 +107,29 @@ struct MainRootView: View {
 }
 
 extension MainRootView {
+    /// 深連結只負責「打開到哪裡」：不帶資料、不寫入、不確認、不刪除。
+    /// shiftpay://pending → 先拉一次收件匣（同回前景那條流程），再打開 AI 班表確認卡。
+    /// 其他網址或格式不對：什麼都不做，停在原本畫面。
+    func handleDeepLink(_ url: URL) {
+        guard url.scheme?.lowercased() == "shiftpay" else { return }
+        let route = (url.host ?? url.path.trimmingCharacters(in: CharacterSet(charactersIn: "/"))).lowercased()
+        guard route == "pending" else { return }
+
+        vm.activeTab = .schedule
+        if vm.showPhotoImportSheet {
+            // 正在匯入手寫班表，不把它關掉，免得弄丟
+            vm.showToast("AI 送來的班表在下方提示，匯入完再點")
+            Task { await AIBridgeSync.shared.sync(state: vm.state, force: true) }
+            return
+        }
+        vm.editingDateKey = nil
+        vm.showStampManager = false
+        Task {
+            await AIBridgeSync.shared.sync(state: vm.state, force: true)
+            showAIBridgeConfirm = true
+        }
+    }
+
     /// AI 送來的班表還沒確認時，浮在下方的提示。
     var aiBridgePendingBanner: some View {
         Button {
