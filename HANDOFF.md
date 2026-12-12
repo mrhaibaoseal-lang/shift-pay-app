@@ -1,5 +1,56 @@
 # HANDOFF — 打工薪水帳
 
+## 2026-12-12：Bark 推播——Muse 送班表時推（shiftpay-bridge 1.1.0）
+使用者決定：
+1. 金鑰只放金魚腦，薪水帳透過金魚腦的共用推播入口送，shiftpay-bridge 不放 `BARK_KEY`。
+2. **只有 Muse 送的班表才推**；送來 12 小時沒確認催一次（同一批只催一次）。
+3. 月底結算、缺下期班表：**不做**。
+4. 沒設鬧鐘：先不做。
+5. 「Bark 的都直接上線」：Bark 相關的 Worker 不用逐個問就可以部署（其他 Worker 照舊先問）。
+
+做法：
+- 入口格式照 lazy-todo-ios `HANDOFF.md`「其他 App 怎麼接」：`wrangler.toml` 綁 `[[services]] PUSH → lazytodo-muse / PushHub`，呼叫 `env.PUSH.notify({ app: "shiftpay", title, body, open: "shiftpay://pending", id: "shiftpay-pending" })`，回 `{ status, ok, message }`。大標題（打工薪水帳）、圖示（feather-source 按顯示名稱對）、加密、頻率都是金魚腦處理，這裡不給 `name`、`icon`。
+- `src/push.js`：`buildPush`（新批次「Muse 送來班表／12/15～12/21 共 5 天班，點這裡確認。」；催「班表還沒確認／…」）、`notifyNewBatch`（只 muse）、`remindPending`（12 小時後、36 小時內、台灣 0–8 點不催、只催一次）。D1 表 `shiftpay_push_log`（主鍵 batch_id＋kind，先佔位再送；`ok` 記有沒有成功）。推播失敗或被限流只記 log，不影響寫入、也不重試。
+- `core.js` 寫入成功後用 `ctx.waitUntil` 推；`scheduled` 入口；`wrangler.toml` 每小時 cron。
+- 測試 `test/push.test.js`，全部 18 項通過。App **沒改**，不用重新打包。
+- 部署順序：lazytodo-muse 1.4.0（lazy-todo-ios PR #42）先上線，shiftpay-bridge 才部署得上去（service binding 綁不到會部署失敗）。
+- 實機要使用者測：叫 Muse 送一批班表 → 應收到 Bark → 點了開到確認卡。這個雲端環境連不到 workers.dev，沒辦法自己測。
+
+---
+
+## 2026-12-12：Bark 推播規劃（只規劃，還沒寫程式）
+背景：App 用 FlareStore 簽名，沒有遠端推播。Bark（iPhone App）收 Worker 發的推播，點了可以開網址或 App 連結。`BARK_KEY` 放在金魚腦（lazy-todo）的 Worker，各 App 共用；「打包好了」由 Feather 來源統一推。固定時間的提醒用本機通知，不算 Bark。
+
+**判斷原則**：Worker 手上的資料（快照）只在使用者打開 App 時才更新，所以「拿快照算一個數字，在固定時間推」跟 App 自己排本機通知效果一樣，而本機通知不用網路、不用金鑰。只有「App 外面發生的事」才值得走 Bark。
+
+| # | 功能 | 誰觸發 | 資料從哪來 | 點了開哪裡 | 建議 |
+|---|---|---|---|---|---|
+| 1 | 班表待確認：「Muse 送來 5 天班表，等你確認」 | `shiftpay_write_shifts` 寫入收件匣成功的當下 | D1 收件匣那一批（天數、`summary`） | `shiftpay://pending`（已有，v3.1.1 起） | **先做，走 Bark** |
+| 1b | 還沒確認的催一次：送來 12 小時還沒被 App 收走 | Worker 定時（cron，每小時看一次） | D1 收件匣 `acked_at IS NULL` | `shiftpay://pending` | 跟 1 一起做，同一則只催一次 |
+| 2 | 月底薪水結算：「12 月 22 天班、預估 $38,xxx，1 月發」 | 每月最後一天晚上 | App 打開時自己算 | 帳單分頁 | **用本機通知**（App 每次打開重排，數字跟 Bark 一樣新） |
+| 3 | 快月底還沒下期班表：「下個月還沒有班，拍班表給我」 | 每月 25 日左右 | App 自己看下個月有沒有班 | 排班分頁（或直接開匯入） | **用本機通知**；打開 App 補了班就自動取消 |
+| 4 | 有班那天沒設起床鬧鐘 | — | 打工薪水帳已經不排鬧鐘，鬧鐘在「起床 App」，兩邊互相看不到 | — | **先不做**，等起床 App 能回報它排了哪些鬧鐘 |
+
+**補的點子（看使用者要不要）**
+- 發薪日當天：「今天發薪，預估 $xx」→ 本機通知即可。
+- 太久沒開 App（例如 7 天，快照太舊）：Worker 推「打開一下打工薪水帳更新班表」→ 要 Bark，但有點煩，建議不做。
+
+**要改的地方（做 1／1b 時）**
+- App：**不用改**。`shiftpay://pending` 已經會切到排班、拉收件匣、打開確認卡。
+- `shiftpay-bridge` Worker：寫入成功後送推播；`wrangler.toml` 加 `[triggers] crons` 給 1b；D1 加一張 `shiftpay_push_log`（批次 id、推了什麼、時間），同一批不重推；推播失敗不能讓寫入失敗。
+- 推播怎麼送（要先決定）：(a) 呼叫金魚腦 Worker 的共用推播入口（同一個 Cloudflare 帳號可用 service binding，不經網路、不用金鑰）；(b) 在 shiftpay-bridge 也放一份 `BARK_KEY`（secret）。建議 (a)，金鑰只放一個地方，但要等金魚腦那邊把入口做好、定好格式（標題、內文、`url`、分組 `group=打工薪水帳`）。
+- 做 2、3 時：App 的 `AlarmNotificationService` 另排兩則本機通知，加兩個開關，放在設定分頁或鬧鐘分頁的「前一晚提醒」旁邊；點通知開分頁要加通知點擊處理（或加 `shiftpay://bill`、`shiftpay://schedule` 路由）。
+
+**要使用者決定**
+1. 推播走金魚腦的共用入口（建議），還是 shiftpay-bridge 自己放一份金鑰？
+2. 班表待確認：每次 AI 送都推，還是只有 Muse 送的才推（Claude 在對話裡已經給了連結）？要不要 12 小時後催一次？
+3. 月底結算、沒下期班表要不要做成本機通知？提醒日（25 號？）和時間（晚上 9 點？）？
+4. 第 4 項（沒設鬧鐘）等起床 App 做好再談，可以嗎？
+
+**建議順序**：1＋1b（只改 Worker，不用重新打包 App）→ 2、3 本機通知（要出新版 App）→ 4 等起床 App。
+
+---
+
 ## 2026-12-11：排班頁「下一個班」卡片（v3.2.2，build 322）
 使用者裝 3.2.1 後反應：沒點日期時月曆下面一大塊空白。改成沒選日期時顯示「下一個班」卡片。草稿：`docs/design/shiftpay-next-shift.png`（原始碼 `.html`，300px 寬，同樣 ×`AD.k`）。
 
@@ -11,6 +62,12 @@
 - 被擋住的問題：分頁列（和連續蓋章提示條）是浮在畫面上的，所以排班頁捲動區用 `safeAreaInset(edge: .bottom)` 預留 80（連續蓋章 135），可見範圍停在分頁列上緣；選了日期會自動捲到當日資訊列（連續蓋章時不捲）。
 - 模擬器截圖多兩張：`schedule-no-next.png`（`SHIFTPAY_DEMO=empty`）、`schedule-next-month.png`（`SHIFTPAY_MONTH_OFFSET=1`）。
 - 分支：舊分支名的 PR 已合併、不能強推，改用新分支 `claude/next-shift-*`。
+- **狀態**：PR #6 已合併（squash `07a9e49`），IPA 已打包，release「打工薪水帳 V3.2.2 (iOS 27 原生版)」已發佈到 Feather 來源（2026-12-11 16:23 UTC）。
+- CI 注意：GitHub 的 Mac 機器偶爾會卡住（開模擬器卡 30 分鐘、compile-app 跑 15 分鐘被取消，都沒有程式錯誤），用 `rerun-failed-jobs` 重跑就過。Cloudflare「Workers Builds」在 PR 分支一定失敗、main 上正常，不用理。
+
+### 下一步
+- 使用者手機上看：沒選日期時的「下一個班」卡片、點卡片跳到那天、看別月時仍顯示真正的下一班、選日期後當日資訊列不被分頁列擋住。
+- 起床 App 支援後，在鬧鐘分頁加「送到起床 App」按鈕。
 
 ---
 
