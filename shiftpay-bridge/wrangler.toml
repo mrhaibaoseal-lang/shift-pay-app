@@ -15,12 +15,9 @@ database_id = "98ad0b22-5621-4a15-bfdc-5be97a886141"
 [triggers]
 crons = ["0 * * * *"]
 
-# Bark 推播：金鑰只放在金魚腦（lazy-todo）的 Worker，這裡透過 service binding 交給它送。
-# 金魚腦的共用推播入口做好、格式定好後，再打開下面這段（service 填金魚腦 Worker 的名字），
-# 並照它的格式改 src/push.js 的 sendPush。沒打開時不推播，其他功能照常。
-# [[services]]
-# binding = "PUSH"
-# service = "金魚腦 Worker 名字"
-#
-# [vars]
-# PUSH_ICON_URL = "App icon 的公開網址"
+# Bark 推播：金鑰只放在金魚腦（lazytodo-muse）的 Worker，這裡透過 service binding 交給它的 PushHub 送（src/push.js）。
+# lazytodo-muse 要先部署 1.4.0 以上，這支才部署得上去。
+[[services]]
+binding = "PUSH"
+service = "lazytodo-muse"
+entrypoint = "PushHub"

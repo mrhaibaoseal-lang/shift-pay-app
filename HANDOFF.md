@@ -1,23 +1,20 @@
 # HANDOFF — 打工薪水帳
 
-## 2026-12-12：Bark 推播——第 1 項實作中（Worker 寫好、還沒部署）
+## 2026-12-12：Bark 推播——Muse 送班表時推（shiftpay-bridge 1.1.0）
 使用者決定：
-1. 金鑰只放金魚腦，薪水帳透過金魚腦的共用推播入口送（service binding），shiftpay-bridge 不放 `BARK_KEY`。
+1. 金鑰只放金魚腦，薪水帳透過金魚腦的共用推播入口送，shiftpay-bridge 不放 `BARK_KEY`。
 2. **只有 Muse 送的班表才推**；送來 12 小時沒確認催一次（同一批只催一次）。
 3. 月底結算、缺下期班表：**不做**。
 4. 沒設鬧鐘：先不做。
-- 外觀：標題「打工薪水帳」、App 自己的 icon、`group=打工薪水帳`。
+5. 「Bark 的都直接上線」：Bark 相關的 Worker 不用逐個問就可以部署（其他 Worker 照舊先問）。
 
-已做（分支 `claude/bark-push-*`，**沒開 PR、沒合併**：合併進 main 就會自動部署 Worker，部署前要先問使用者）：
-- `shiftpay-bridge/src/push.js`：文字、`sendPush`（交給 `env.PUSH`）、`notifyNewBatch`（只 muse）、`remindPending`（12 小時、36 小時內、只催一次）。D1 新表 `shiftpay_push_log`（主鍵 batch_id＋kind，先佔位再送，所以不會重推）。推播失敗只記 log，不影響寫入。
-- `core.js`：寫入成功後用 `ctx.waitUntil` 推；新增 `scheduled`。`index.js` 加 `scheduled` 入口。`wrangler.toml` 加每小時 cron；service binding 那段先註解掉。
-- 測試 `test/push.test.js`（8 項），全部 16 項通過。
-- App **不用改**，不用重新打包。
-
-還差（等金魚腦）：
-- 金魚腦共用推播入口的格式：路徑、欄位名稱、icon 怎麼給 → 只改 `sendPush`。
-- 金魚腦 Worker 的名字 → 打開 `wrangler.toml` 的 `[[services]]`。
-- App icon 的公開網址 → `PUSH_ICON_URL`（Feather 來源發佈時有上傳 1024 icon，但那個 repo 這個工作串讀不到）。
+做法：
+- 入口格式照 lazy-todo-ios `HANDOFF.md`「其他 App 怎麼接」：`wrangler.toml` 綁 `[[services]] PUSH → lazytodo-muse / PushHub`，呼叫 `env.PUSH.notify({ app: "shiftpay", title, body, open: "shiftpay://pending", id: "shiftpay-pending" })`，回 `{ status, ok, message }`。大標題（打工薪水帳）、圖示（feather-source 按顯示名稱對）、加密、頻率都是金魚腦處理，這裡不給 `name`、`icon`。
+- `src/push.js`：`buildPush`（新批次「Muse 送來班表／12/15～12/21 共 5 天班，點這裡確認。」；催「班表還沒確認／…」）、`notifyNewBatch`（只 muse）、`remindPending`（12 小時後、36 小時內、台灣 0–8 點不催、只催一次）。D1 表 `shiftpay_push_log`（主鍵 batch_id＋kind，先佔位再送；`ok` 記有沒有成功）。推播失敗或被限流只記 log，不影響寫入、也不重試。
+- `core.js` 寫入成功後用 `ctx.waitUntil` 推；`scheduled` 入口；`wrangler.toml` 每小時 cron。
+- 測試 `test/push.test.js`，全部 18 項通過。App **沒改**，不用重新打包。
+- 部署順序：lazytodo-muse 1.4.0（lazy-todo-ios PR #42）先上線，shiftpay-bridge 才部署得上去（service binding 綁不到會部署失敗）。
+- 實機要使用者測：叫 Muse 送一批班表 → 應收到 Bark → 點了開到確認卡。這個雲端環境連不到 workers.dev，沒辦法自己測。
 
 ---
 

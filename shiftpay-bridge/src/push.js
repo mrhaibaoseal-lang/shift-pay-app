@@ -1,7 +1,7 @@
 // Bark 推播（只在 Muse 送班表時）
 //
-// 金鑰 BARK_KEY 不放在這裡：它只放在金魚腦（lazy-todo）的 Worker，各 App 共用。
-// 這支 Worker 透過 service binding（env.PUSH）把要推的內容交給金魚腦，金魚腦再送到 Bark。
+// 金鑰不放在這裡：只放在金魚腦（lazytodo-muse）的 Worker，各 App 共用，它也負責加密。
+// 這支 Worker 透過 service binding（env.PUSH → lazytodo-muse 的 PushHub）把要推的內容交給它。
 // 沒有 env.PUSH（還沒接上）時什麼都不推，寫入班表照常成功。
 //
 // 推什麼：
@@ -10,9 +10,10 @@
 // 同一批、同一種只推一次（shiftpay_push_log 的主鍵擋住），推播失敗不影響寫入。
 
 export const PUSH = {
-  title: "打工薪水帳",
-  group: "打工薪水帳",
-  url: "shiftpay://pending",
+  app: "shiftpay",
+  open: "shiftpay://pending",
+  // 同一個 id 新的蓋掉舊的：通知中心只留最新一則「等你確認」
+  id: "shiftpay-pending",
   remindAfterMs: 12 * 60 * 60 * 1000,
   // 超過這麼久的批次就不催了（例如推播接上之前就送來的舊批次）
   remindWithinMs: 36 * 60 * 60 * 1000,
@@ -42,30 +43,29 @@ export function describeBatch(batch) {
   return parts.join("、");
 }
 
+/**
+ * 金魚腦 PushHub.notify 的格式（lazy-todo-ios HANDOFF「其他 App 怎麼接」）：
+ * 大標題（name）預設「打工薪水帳」、圖示金魚腦按 App 顯示名稱自動對上，這裡不用給。
+ * title＝副標題（這則要講什麼），body＝細節。
+ */
 export function buildPush(kind, batch) {
   const what = describeBatch(batch);
-  const body =
-    kind === "remind"
-      ? `Muse 送來的班表（${what}）還沒確認，點這裡打開確認。`
-      : `Muse 送來班表：${what}，點這裡確認。`;
-  return { title: PUSH.title, body, group: PUSH.group, url: PUSH.url };
+  return kind === "remind"
+    ? { app: PUSH.app, title: "班表還沒確認", body: `Muse 12 小時前送來的班表（${what}）還沒確認，點這裡打開。`, open: PUSH.open, id: PUSH.id }
+    : { app: PUSH.app, title: "Muse 送來班表", body: `${what}，點這裡確認。`, open: PUSH.open, id: PUSH.id };
 }
 
 /**
- * 交給金魚腦送出。回傳 { sent: true } / { skipped: "no-binding" } / { error }。
- * TODO：金魚腦的共用推播入口格式還沒定，定好後只改這個函式（路徑、欄位名稱、icon）。
+ * 交給金魚腦（service binding PUSH → lazytodo-muse 的 PushHub）送出。
+ * notify 不會丟例外，回 { status: sent|duplicate|limited|off|invalid|failed, ok, message }。
+ * 沒綁（env.PUSH 不存在）時回 { skipped: "no-binding" }。
  */
 export async function sendPush(env, msg) {
-  if (!env?.PUSH || typeof env.PUSH.fetch !== "function") return { skipped: "no-binding" };
-  const payload = { app: "shiftpay", ...msg };
-  if (env.PUSH_ICON_URL) payload.icon = env.PUSH_ICON_URL;
+  if (!env?.PUSH || typeof env.PUSH.notify !== "function") return { skipped: "no-binding" };
   try {
-    const res = await env.PUSH.fetch("https://push.internal/send", {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify(payload),
-    });
-    return res.ok ? { sent: true } : { error: `HTTP ${res.status}` };
+    const r = await env.PUSH.notify(msg);
+    if (r?.ok) return { sent: true, status: r.status };
+    return { error: `${r?.status || "failed"}: ${r?.message || ""}` };
   } catch (e) {
     return { error: String(e?.message || e) };
   }
@@ -97,9 +97,16 @@ export async function notifyNewBatch(env, source, batchId, batch, now = Date.now
   }
 }
 
-/** 定時（每小時）：Muse 送來超過 12 小時、App 還沒收走的批次，催一次。 */
+/** 定時（每小時）：Muse 送來超過 12 小時、App 還沒收走的批次，催一次（台灣 0–8 點不催）。 */
+export function isQuietHour(now) {
+  const h = new Date(now + 8 * 3600000).getUTCHours(); // 台灣時間
+  return h < 8;
+}
+
 export async function remindPending(env, now = Date.now()) {
   if (!env?.PUSH) return { skipped: "no-binding", reminded: 0 };
+  // 半夜（台灣 0–8 點）不催，等早上 8 點那次（36 小時內都還會催）
+  if (isQuietHour(now)) return { skipped: "quiet", reminded: 0 };
   const { results } = await env.DB
     .prepare(
       `SELECT id, payload FROM shiftpay_inbox

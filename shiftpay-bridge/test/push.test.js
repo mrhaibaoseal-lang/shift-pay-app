@@ -2,17 +2,17 @@ import { test, beforeEach } from "node:test";
 import assert from "node:assert/strict";
 import worker from "../src/index.js";
 import { resetSchemaFlagForTests, taipeiDay } from "../src/core.js";
-import { describeBatch, buildPush, remindPending, PUSH } from "../src/push.js";
+import { describeBatch, buildPush, remindPending, PUSH, isQuietHour } from "../src/push.js";
 import { fakeD1 } from "./d1.js";
 
 const BASE = "https://shiftpay.example.workers.dev";
 let env, sent, waits;
 
-function fakePush(status = 200) {
+function fakePush(status = "sent") {
   return {
-    fetch: async (url, init) => {
-      sent.push(JSON.parse(init.body));
-      return new Response("{}", { status });
+    notify: async (msg) => {
+      sent.push(msg);
+      return { status, ok: status === "sent" || status === "duplicate", message: "" };
     },
   };
 }
@@ -53,9 +53,11 @@ test("文字：天數和日期範圍", () => {
   assert.equal(describeBatch({ shifts: [{ date: "2026-12-15" }, { date: "2026-12-21" }], deletes: [] }), "12/15～12/21 共 2 天班");
   assert.equal(describeBatch({ shifts: [{ date: "2026-12-05" }], deletes: ["2026-12-06"] }), "12/5 1 天班、清掉 1 天");
   const m = buildPush("new", { shifts: [{ date: "2026-12-15" }], deletes: [] });
-  assert.equal(m.title, "打工薪水帳");
-  assert.equal(m.group, "打工薪水帳");
-  assert.equal(m.url, "shiftpay://pending");
+  assert.equal(m.app, "shiftpay");
+  assert.equal(m.title, "Muse 送來班表");
+  assert.equal(m.open, "shiftpay://pending");
+  assert.equal(m.body, "12/15 1 天班，點這裡確認。");
+  assert.equal(m.name, undefined); // 大標題用金魚腦預設的「打工薪水帳」
   assert.match(buildPush("remind", { shifts: [{ date: "2026-12-15" }] }).body, /還沒確認/);
 });
 
@@ -64,7 +66,8 @@ test("Muse 送班表會推一次，重送同一批不再推", async () => {
   await write(t.muse, twoDays);
   await flush();
   assert.equal(sent.length, 1);
-  assert.equal(sent[0].url, "shiftpay://pending");
+  assert.equal(sent[0].open, "shiftpay://pending");
+  assert.equal(sent[0].app, "shiftpay");
   assert.match(sent[0].body, /共 2 天班/);
   await write(t.muse, twoDays);
   await flush();
@@ -88,7 +91,7 @@ test("沒接推播（沒有 PUSH）照常寫入、不推", async () => {
 });
 
 test("推播失敗不影響寫入", async () => {
-  env.PUSH = { fetch: async () => { throw new Error("down"); } };
+  env.PUSH = { notify: async () => { throw new Error("down"); } };
   const t = await tokens();
   const r = await (await write(t.muse, twoDays)).json();
   await flush();
@@ -109,13 +112,34 @@ test("12 小時沒確認催一次；確認過的、太舊的、Claude 的不催"
   await call("/api/ack", { method: "POST", headers: { ...auth(t.app), "content-type": "application/json" }, body: JSON.stringify({ ids: [a.id] }) });
 
   const now = Date.now();
-  assert.equal((await remindPending(env, now + 60 * 60 * 1000)).reminded, 0); // 才 1 小時
-  assert.equal((await remindPending(env, now + PUSH.remindAfterMs + 60000)).reminded, 1);
+  // 找 12 小時後第一個不是半夜的時間點
+  let at = now + PUSH.remindAfterMs + 60000;
+  while (isQuietHour(at)) at += 3600000;
+  assert.equal((await remindPending(env, now + 60 * 60 * 1000)).reminded, 0); // 才 1 小時（或半夜）
+  assert.equal((await remindPending(env, at)).reminded, 1);
   assert.equal(sent.length, 1);
   assert.match(sent[0].body, /還沒確認/);
   assert.match(sent[0].body, /\/20 1 天班/);
-  assert.equal((await remindPending(env, now + PUSH.remindAfterMs + 2 * 3600000)).reminded, 0); // 只催一次
+  assert.equal((await remindPending(env, at + 3600000)).reminded, 0); // 只催一次
   assert.ok(b);
+});
+
+test("金魚腦回 limited／off 也不影響寫入", async () => {
+  env.PUSH = fakePush("limited");
+  const t = await tokens();
+  const r = await (await write(t.muse, twoDays)).json();
+  await flush();
+  assert.ok(!r.result.isError);
+  assert.equal(sent.length, 1);
+  const log = env.DB.raw.prepare("SELECT ok FROM shiftpay_push_log").all();
+  assert.equal(log[0].ok, 0);
+});
+
+test("台灣 0–8 點不催", () => {
+  assert.equal(isQuietHour(Date.UTC(2026, 11, 12, 17)), true); // 台灣 01:00
+  assert.equal(isQuietHour(Date.UTC(2026, 11, 12, 23, 59)), true); // 台灣 07:59
+  assert.equal(isQuietHour(Date.UTC(2026, 11, 13, 0)), false); // 台灣 08:00
+  assert.equal(isQuietHour(Date.UTC(2026, 11, 12, 13)), false); // 台灣 21:00
 });
 
 test("太舊的批次不催", async () => {
