@@ -9,6 +9,8 @@ on:
       - "**.md"
       - "docs/**"
       - "LICENSE"
+      # 只改橋接 Worker 時不用重新打包 App（Worker 由 Cloudflare 自己部署）
+      - "shiftpay-bridge/**"
   workflow_dispatch:
 
 permissions:
