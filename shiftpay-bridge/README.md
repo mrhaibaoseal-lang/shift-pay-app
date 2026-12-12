@@ -26,6 +26,13 @@ Claude／Muse ──(MCP 自訂連接器)──▶ Worker /mcp/<token> ──▶
 
 **給 AI：** `shiftpay_write_shifts` 寫入成功後，回覆最後附上 [打開打工薪水帳](shiftpay://pending)，使用者點了會直接開到「AI 送來的班表」確認卡。這個連結只會打開畫面，不會寫入或確認任何東西（需要 App v3.1.1 以上）。
 
+## Bark 推播（Muse 送班表時）
+
+- Muse 用 `shiftpay_write_shifts` 送進一批班表 → 推一則「Muse 送來班表：12/15～12/21 共 5 天班，點這裡確認」，點了開 `shiftpay://pending`。Claude 送的不推（對話裡已經有連結）。
+- 送來 12 小時 App 還沒收走 → 每小時的定時檢查催一次（同一批只催一次；超過 36 小時的不催）。
+- 標題「打工薪水帳」、分組 `打工薪水帳`、icon 用 App 的 icon（`PUSH_ICON_URL`）。
+- **金鑰不在這裡**：透過 service binding `PUSH` 交給金魚腦的 Worker 送。`wrangler.toml` 那段還沒打開，沒打開時不推播，其他功能照常。程式在 `src/push.js`。
+
 ## 部署（第一次，約 5 分鐘）
 
 1. Cloudflare 後台 → **Workers & Pages** → **Create** → **Import a repository**。

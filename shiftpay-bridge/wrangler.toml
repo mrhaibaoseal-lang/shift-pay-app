@@ -10,3 +10,17 @@ compatibility_date = "2025-06-01"
 binding = "DB"
 database_name = "lazytodo"
 database_id = "98ad0b22-5621-4a15-bfdc-5be97a886141"
+
+# 每小時看一次：Muse 送來 12 小時還沒確認的班表，推播催一次（src/push.js）
+[triggers]
+crons = ["0 * * * *"]
+
+# Bark 推播：金鑰只放在金魚腦（lazy-todo）的 Worker，這裡透過 service binding 交給它送。
+# 金魚腦的共用推播入口做好、格式定好後，再打開下面這段（service 填金魚腦 Worker 的名字），
+# 並照它的格式改 src/push.js 的 sendPush。沒打開時不推播，其他功能照常。
+# [[services]]
+# binding = "PUSH"
+# service = "金魚腦 Worker 名字"
+#
+# [vars]
+# PUSH_ICON_URL = "App icon 的公開網址"

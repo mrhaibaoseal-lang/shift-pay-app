@@ -14,7 +14,9 @@
 //   - 同樣內容 10 分鐘內（或還沒被 App 收走時）重送只收一次。
 //   - 快照裡沒有任何 API 金鑰；token 只存 SHA-256 雜湊，repo 裡沒有 token。
 
-export const VERSION = "1.0.0";
+import { PUSH_SCHEMA, notifyNewBatch, remindPending } from "./push.js";
+
+export const VERSION = "1.1.0";
 export const LIMITS = {
   shiftsPerBatch: 62,
   pendingBatches: 50,
@@ -40,6 +42,7 @@ const SCHEMA = [
   `CREATE INDEX IF NOT EXISTS shiftpay_inbox_pending ON shiftpay_inbox (acked_at, created_at)`,
   `CREATE INDEX IF NOT EXISTS shiftpay_inbox_fp ON shiftpay_inbox (fingerprint, created_at)`,
   `CREATE TABLE IF NOT EXISTS shiftpay_snapshot (id INTEGER PRIMARY KEY CHECK (id = 1), json TEXT NOT NULL, updated_at INTEGER NOT NULL)`,
+  ...PUSH_SCHEMA,
 ];
 
 let schemaReady = false;
@@ -456,7 +459,7 @@ export function readView(snap, args, nowMs) {
   return out;
 }
 
-async function callTool(db, name, args, source) {
+async function callTool(db, name, args, source, hooks = {}) {
   if (name === "shiftpay_read") {
     const s = await readSnapshot(db);
     if (!s) return toolText(NO_SNAPSHOT, true);
@@ -471,6 +474,7 @@ async function callTool(db, name, args, source) {
     if (b.deletes.length) parts.push(`清掉 ${b.deletes.length} 天`);
     if (b.replaceMonth) parts.push(`${b.replaceMonth} 整月以這批為準`);
     if (r.duplicate) return toolText(`這批剛才已經送過（${parts.join("，")}），沒有重複放。`);
+    hooks.afterWrite?.(r.id, b);
     return toolText(
       `已送到打工薪水帳：${parts.join("，")}。還沒寫進去：使用者下次打開 App 會看到「AI 送來的班表」，勾選並按確認後才會寫入並排鬧鐘。請提醒使用者打開 App 確認。`,
     );
@@ -492,7 +496,7 @@ async function callTool(db, name, args, source) {
   return toolText(`沒有這個工具：${name}`, true);
 }
 
-async function handleRpc(db, msg, source) {
+async function handleRpc(db, msg, source, hooks) {
   if (!msg || msg.jsonrpc !== "2.0" || typeof msg.method !== "string") return rpcError(msg?.id, -32600, "Invalid Request");
   if (msg.id === undefined || msg.id === null) return null;
   const p = msg.params || {};
@@ -516,7 +520,7 @@ async function handleRpc(db, msg, source) {
       return rpcResult(msg.id, { tools: TOOLS });
     case "tools/call":
       try {
-        return rpcResult(msg.id, await callTool(db, p.name, p.arguments || {}, source));
+        return rpcResult(msg.id, await callTool(db, p.name, p.arguments || {}, source, hooks));
       } catch (e) {
         return rpcResult(msg.id, toolText(`伺服器錯誤：${e?.message || e}`, true));
       }
@@ -529,7 +533,7 @@ async function handleRpc(db, msg, source) {
   }
 }
 
-async function handleMcp(request, env, pathToken) {
+async function handleMcp(request, env, pathToken, ctx) {
   const db = env.DB;
   const caller = await mcpCaller(db, pathToken || bearer(request));
   if (!caller) return json(rpcError(null, -32001, "unauthorized"), 401, { "www-authenticate": 'Bearer realm="shiftpay-bridge"' });
@@ -537,23 +541,31 @@ async function handleMcp(request, env, pathToken) {
   if (request.method === "DELETE") return new Response(null, { status: 204 });
   if (request.method !== "POST") return new Response("Method Not Allowed", { status: 405, headers: { allow: "POST" } });
 
+  // Muse 送班表成功後推播（交給金魚腦送到 Bark）；不等它、失敗也不影響回應
+  const hooks = {
+    afterWrite: (id, batch) => {
+      const p = notifyNewBatch(env, caller, id, batch);
+      if (ctx?.waitUntil) ctx.waitUntil(p);
+    },
+  };
+
   let body;
   try { body = await request.json(); } catch { return json(rpcError(null, -32700, "Parse error"), 400); }
   if (Array.isArray(body)) {
     const out = [];
     for (const m of body.slice(0, 20)) {
-      const r = await handleRpc(db, m, caller);
+      const r = await handleRpc(db, m, caller, hooks);
       if (r) out.push(r);
     }
     return out.length ? json(out) : new Response(null, { status: 202 });
   }
-  const out = await handleRpc(db, body, caller);
+  const out = await handleRpc(db, body, caller, hooks);
   return out ? json(out) : new Response(null, { status: 202 });
 }
 
 // ───────── 入口 ─────────
 
-export async function handle(request, env) {
+export async function handle(request, env, ctx) {
   const url = new URL(request.url);
   const path = url.pathname.replace(/\/+$/, "") || "/";
   if (!env.DB) return json({ error: "D1 binding DB is missing" }, 500);
@@ -562,8 +574,16 @@ export async function handle(request, env) {
   if (path === "/") return html(`<h2>打工薪水帳 × AI 橋接</h2><p>運作中（v${VERSION}）。第一次使用請打開 <a href="/setup" style="color:#30d158">/setup</a>。</p>`);
   if (path === "/setup") return handleSetup(request, env, url);
   if (path.startsWith("/api/")) return handleApi(request, env, path);
-  if (path === "/mcp") return handleMcp(request, env, null);
+  if (path === "/mcp") return handleMcp(request, env, null, ctx);
   const m = path.match(/^\/mcp\/([A-Za-z0-9_]+)$/);
-  if (m) return handleMcp(request, env, m[1]);
+  if (m) return handleMcp(request, env, m[1], ctx);
   return json({ error: "not found" }, 404);
+}
+
+// ───────── 定時（wrangler.toml 的 crons，每小時）─────────
+
+export async function scheduled(env) {
+  if (!env?.DB) return;
+  await ensureSchema(env.DB);
+  await remindPending(env);
 }
