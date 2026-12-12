@@ -15,6 +15,8 @@
 - 測試 `test/push.test.js`，全部 18 項通過。App **沒改**，不用重新打包。
 - 部署順序：lazytodo-muse 1.4.0（lazy-todo-ios PR #42）先上線，shiftpay-bridge 才部署得上去（service binding 綁不到會部署失敗）。
 - 實機要使用者測：叫 Muse 送一批班表 → 應收到 Bark → 點了開到確認卡。這個雲端環境連不到 workers.dev，沒辦法自己測。
+- **狀態（12-12）**：PR #7 已合併（`3d4e995`），Cloudflare「Workers Builds: shiftpay-bridge」在 main 上**成功**（代表 lazytodo-muse 的 PushHub 綁得到）。那次合併因為改到 `build-ipa.yml` 觸發了重新打包，App 沒改，所以我在編譯階段就取消了，Feather 上仍是 V3.2.2。
+- 注意：之後改 `.github/workflows/build-ipa.yml` 本身還是會觸發打包（paths-ignore 只排除 `shiftpay-bridge/**`、文件）。
 
 ---
 
